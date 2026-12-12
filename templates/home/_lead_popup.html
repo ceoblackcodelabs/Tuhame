@@ -126,7 +126,14 @@
   function close() { clearTimeout(closeTimer); if (dlg.open) dlg.close(); }
   $('#lead-title').setAttribute('tabindex', '-1');
 
-  setTimeout(open, 900);                                              // shows on every load of the landing page
+  // Once per browser session: this cookie has no expiry, so it lasts across refreshes
+  // and tabs and is dropped when the browser is closed.
+  if (document.cookie.indexOf('2hame_lead_seen=1') === -1) {
+    setTimeout(function () {
+      open();
+      document.cookie = '2hame_lead_seen=1; path=/; SameSite=Lax';
+    }, 900);
+  }
   ['lead-close', 'lead-skip', 'lead-done'].forEach(function (id) { $('#' + id).addEventListener('click', close); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
   $('#lead-back').addEventListener('click', function () { go(1); });
