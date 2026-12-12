@@ -313,7 +313,7 @@
                   <div style="font-size:0.82rem;color:var(--gray-400);">Property Owner</div>
                 </div>
                 <div style="margin-left:auto;display:flex;gap:0.5rem;flex-wrap:wrap;">
-                  <button class="btn btn-sm" style="background:#EEF2FF;color:var(--primary);" onclick="profileToast('Calling {{ profile.current_property.owner.profile.phone_number|default:'landlord' }}…','📞')">{% icon "phone" %} Call</button>
+                  <button class="btn btn-sm" style="background:#f1fcf6;color:var(--primary);" onclick="profileToast('Calling {{ profile.current_property.owner.profile.phone_number|default:'landlord' }}…','📞')">{% icon "phone" %} Call</button>
                   <button class="btn btn-sm" style="background:#F0FDF4;color:var(--accent-dark);" onclick="profileToast('Opening WhatsApp…','💬')">{% icon "message" %} WhatsApp</button>
                   <button class="btn btn-sm" style="background:var(--gray-100);color:var(--gray-700);" onclick="profileToast('Opening email to {{ profile.current_property.owner.email }}…','✉️')">{% icon "mail" %} Email</button>
                 </div>
@@ -328,7 +328,7 @@
           <h2 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:1.5rem;">{% icon "mobile" %} Digital House Identity</h2>
           <div class="dashboard-card" style="max-width:480px;">
               <div class="qr-section">
-                  <div style="background:linear-gradient(135deg,var(--secondary) 0%,#1E3A8A 100%);border-radius:var(--radius-xl);padding:2rem;color:#fff;margin-bottom:1.5rem;">
+                  <div style="background:linear-gradient(135deg,var(--secondary) 0%,#0a3d27 100%);border-radius:var(--radius-xl);padding:2rem;color:#fff;margin-bottom:1.5rem;">
                       <div style="text-align:center;margin-bottom:1rem;">
                           <div style="font-family:var(--font-display);font-weight:800;font-size:1.1rem;">TuHame Digital ID</div>
                           <div style="font-size:0.78rem;opacity:0.65;">Scan to verify residence</div>
@@ -936,7 +936,7 @@
             {% if move_history %}
               {% for move in move_history %}
                 <div class="timeline-item">
-                  <div class="timeline-dot" style="background:rgba(37,99,235,0.1);">{% icon "home" %}</div>
+                  <div class="timeline-dot" style="background:rgba(20,108,67,0.1);">{% icon "home" %}</div>
                   <div>
                     <div class="timeline-date">
                       {% if move.moved_in_date %}

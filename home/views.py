@@ -24,29 +24,133 @@ def lister_name(user):
     return (profile and profile.owner_brand_name) or user.get_full_name() or user.username
 
 
-class HomeView(TemplateView):
+class HomeView(ListView):
+    model = Property
+    context_object_name = "properties"
+    paginate_by = 3
     template_name = "home/index.html"
 
+    def get_queryset(self):
+        queryset = Property.objects.filter(
+            is_active=True,
+            status=PropertyStatus.AVAILABLE
+        )
+
+        # Get search parameters
+        search_query = self.request.GET.get('search', '').strip()
+        property_type = self.request.GET.get('property_type', '')
+
+        # Apply search filter
+        if search_query:
+            queryset = queryset.filter(
+                Q(title__icontains=search_query) |
+                Q(address__icontains=search_query) |
+                Q(city__icontains=search_query) |
+                Q(state__icontains=search_query) |
+                Q(country__icontains=search_query) |
+                Q(description__icontains=search_query)
+            )
+
+        # Apply property type filter
+        if property_type and property_type != 'All Types':
+            queryset = queryset.filter(property_type=property_type.lower())
+
+        # Slice LAST, after all filters - filtering a sliced queryset raises
+        # an AssertionError in Django, which was crashing the homepage
+        # whenever a property_type filter was combined with the featured list.
+        return queryset.annotate(
+            avg_rating=Avg('reviews__rating'),
+            review_count=Count('reviews', distinct=True),
+        ).order_by('-created_at')[:6]
+
     def get_context_data(self, **kwargs):
-        from subscriptions.models import SubscriptionPlan
-
         context = super().get_context_data(**kwargs)
-        active = Property.objects.filter(is_active=True)
-        available = active.filter(status=PropertyStatus.AVAILABLE).select_related('owner__profile')
 
-        context.update({
-            'featured': available.order_by('-created_at')[:8],
-            'mode_counts': mode_counts(active),
-            'total_listings': active.count(),
-            'map_points': map_points(
-                available.filter(latitude__isnull=False, longitude__isnull=False)[:MAP_POINT_LIMIT]
-            ),
-            'plans': SubscriptionPlan.objects.filter(is_active=True),
-            # Testimonials only ever show real, published ones.
-            'testimonials': Testimonial.objects.filter(is_published=True)[:6],
-            'partners': Partner.objects.filter(is_active=True),
-        })
+        # Get search parameters
+        context['search_query'] = self.request.GET.get('search', '')
+        context['selected_type'] = self.request.GET.get('property_type', 'All Types')
+
+        # Get property types for dropdown
+        context['property_types'] = [
+            {'value': 'All Types', 'label': 'All Types'},
+            {'value': 'apartment', 'label': 'Apartment'},
+            {'value': 'villa', 'label': 'Villa'},
+            {'value': 'bnb', 'label': 'BnB'},
+            {'value': 'rental', 'label': 'Rental'},
+            {'value': 'commercial', 'label': 'Commercial'},
+            {'value': 'residential', 'label': 'Residential'},
+            {'value': 'land', 'label': 'Land'},
+            {'value': 'industrial', 'label': 'Industrial'},
+        ]
+
+        # Get category counts — one aggregated query instead of one COUNT
+        # query per property type (was 8 separate DB round trips before).
+        counts_by_type = dict(
+            Property.objects.filter(is_active=True)
+            .values_list('property_type')
+            .annotate(count=Count('id'))
+            .values_list('property_type', 'count')
+        )
+        categories = []
+        always = {'residential', 'commercial', 'land', 'industrial', 'school', 'hotel', 'bnb', 'other'}
+        for property_type in PropertyType.choices:
+            if property_type[0] not in always and not counts_by_type.get(property_type[0]):
+                continue
+            categories.append({
+                'type': property_type[0],
+                'label': property_type[1],
+                'count': counts_by_type.get(property_type[0], 0),
+                'icon': self.get_category_icon(property_type[0])
+            })
+        context['categories'] = categories
+        context['total_active_properties'] = Property.objects.filter(is_active=True).count()
+
+        # Trusted Partners strip — DB-backed so owners can add/remove
+        # partners without a code change; the template falls back to a
+        # placeholder icon for any partner with no logo uploaded.
+        context['partners'] = Partner.objects.filter(is_active=True)
+
+        # Hero carousel — admin-managed (image or compressed video per
+        # slide, see HeroSlide). Empty on a fresh install / until the
+        # admin adds slides, in which case the template falls back to a
+        # fixed default so the homepage never renders blank.
+        context['hero_slides'] = HeroSlide.objects.filter(is_active=True)
+
+        # Testimonials - curated, admin-managed testimonials for the homepage
+        context['testimonials'] = Testimonial.objects.filter(
+            is_published=True
+        ).select_related('user', 'property')[:6]
+
+        context['map_points'] = map_points(
+            Property.objects.filter(
+                is_active=True, status=PropertyStatus.AVAILABLE,
+                latitude__isnull=False, longitude__isnull=False,
+            )[:MAP_POINT_LIMIT]
+        )
+
         return context
+
+    def get_category_icon(self, property_type):
+        """
+        Icon name (used with the {% icon %} template tag) for a property
+        type. Keyed on properties.models.PropertyType's actual choices -
+        the old version used emoji and included keys ('apartment',
+        'rental', 'villa') that were never real PropertyType values, while
+        missing real ones ('hotel', 'school'), so those silently always
+        fell back to the default icon.
+        """
+        icons = {
+            'bnb': 'bed',
+            'hotel': 'hotel',
+            'school': 'school',
+            'residential': 'home',
+            'commercial': 'building',
+            'land': 'trees',
+            'industrial': 'factory',
+            'office': 'building',
+            'shop': 'building',
+        }
+        return icons.get(property_type, 'home')
 
 
 class PropertiesListView(ListView):

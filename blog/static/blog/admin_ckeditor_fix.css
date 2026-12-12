@@ -9,7 +9,7 @@
 .ck.ck-editor__editable_inline,
 .ck.ck-content {
   background: #ffffff !important;
-  color: #1f2937 !important;
+  color: #1b3b2b !important;
 }
 
 .ck.ck-editor__editable_inline p,
@@ -21,22 +21,22 @@
 .ck.ck-editor__editable_inline blockquote,
 .ck.ck-editor__editable_inline td,
 .ck.ck-editor__editable_inline th {
-  color: #1f2937 !important;
+  color: #1b3b2b !important;
 }
 
 .ck.ck-toolbar {
-  background: #f9fafb !important;
-  border-color: #e5e7eb !important;
+  background: #f9fbfa !important;
+  border-color: #e6eae8 !important;
 }
 
 .ck.ck-button,
 .ck.ck-button .ck-button__label,
 .ck.ck-dropdown .ck-button .ck-button__label {
-  color: #374151 !important;
+  color: #3a4e44 !important;
 }
 
 .ck.ck-button.ck-on {
-  background: #e5e7eb !important;
+  background: #e6eae8 !important;
 }
 
 /*

@@ -640,7 +640,7 @@ class OwnerQRCardView(LoginRequiredMixin, View):
         from users.utils import generate_qr_code_for_url
 
         portfolio_url = settings.SITE_URL.rstrip('/') + reverse('home:owner_portfolio', kwargs={'username': request.user.username})
-        qr_code = generate_qr_code_for_url(portfolio_url, fill_color="#1E3A8A")
+        qr_code = generate_qr_code_for_url(portfolio_url, fill_color="#0a3d27")
 
         return render(request, 'auth/qr_business_card.html', {
             'card_type': 'owner',

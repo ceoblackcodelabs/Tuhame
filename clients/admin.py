@@ -479,7 +479,7 @@ class BillAdmin(admin.ModelAdmin):
             'pending': '#f59e0b',
             'overdue': '#ef4444',
             'cancelled': '#6b7280',
-            'processing': '#3b82f6',
+            'processing': '#1f8a57',
         }
         color = colors.get(obj.status, '#6b7280')
         status_display = obj.get_status_display()
@@ -671,7 +671,7 @@ class PaymentAdmin(admin.ModelAdmin):
             'pending': '#f59e0b',
             'completed': '#10b981',
             'failed': '#ef4444',
-            'refunded': '#8b5cf6',
+            'refunded': '#2cb06e',
             'cancelled': '#6b7280',
         }
         color = colors.get(obj.payment_status, '#6b7280')

@@ -264,10 +264,10 @@
   }
 
   function renderCharts() {
-    var primary = cssVar('--primary') || '#3B82F6';
-    var bg = cssVar('--bg') || '#0A0E17';
+    var primary = cssVar('--primary') || '#1f8a57';
+    var bg = cssVar('--bg') || '#081910';
     var gridColor = cssVar('--border') || 'rgba(255,255,255,0.06)';
-    var tickColor = cssVar('--text-muted') || '#92A0B7';
+    var tickColor = cssVar('--text-muted') || '#96b3a4';
 
     Chart.defaults.color = tickColor;
     Chart.defaults.borderColor = gridColor;
@@ -335,7 +335,7 @@
           // enough distinct hues to stay legible, so amber/cyan/violet/pink
           // fill the remaining slots as clearly-distinct categorical colors
           // - same approach already used for danger/warning states elsewhere.
-          backgroundColor: [primary, cssVar('--success') || '#22C55E', '#F59E0B', '#38BDF8', '#A78BFA', '#F472B6'],
+          backgroundColor: [primary, cssVar('--success') || '#22C55E', '#F59E0B', '#289e63', '#a1e4c2', '#F472B6'],
           borderWidth: 0
         }]
       },

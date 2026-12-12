@@ -17,10 +17,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'assets/images/favicon-32x32.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="{% static 'assets/vendor/leaflet/leaflet.css' %}">
   <link rel="stylesheet" href="{% static 'assets/css/hame.css' %}">
-  <style>*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:var(--nav-height)}body{margin:0;font:400 16px/1.6 Inter,Arial,sans-serif;background:var(--x-paper);color:var(--x-ink)}img{max-width:100%}a{color:var(--teal)}</style>
+  <style>:root{--nav-height:76px;--font-body:Inter,Arial,sans-serif}*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:var(--nav-height)}body{margin:0;font:400 16px/1.6 Inter,Arial,sans-serif;background:var(--x-paper);color:var(--x-ink)}img{max-width:100%}a{color:var(--teal)}</style>
   <script>(function(){try{var t=localStorage.getItem('2Hame-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
   {% block extra_head %}{% endblock extra_head %}
 </head>

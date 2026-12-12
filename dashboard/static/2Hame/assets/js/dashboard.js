@@ -21,7 +21,7 @@
               backgroundColor: [
                  "#111111","#00d25b","#ffab00",
               ],
-              borderColor: "#191c24"
+              borderColor: "#17261e"
           }]
         },
         options: {

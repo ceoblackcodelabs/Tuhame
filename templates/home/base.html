@@ -126,7 +126,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="{% static 'assets/images/favicon-16x16.png' %}" />
   <link rel="shortcut icon" type="image/x-icon" href="{% static 'assets/images/favicon.ico' %}" />
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'assets/images/apple-touch-icon.png' %}" />
-  <meta name="theme-color" content="#2563EB" />
+  <meta name="theme-color" content="#146c43" />
 
   <!-- ─── VERIFICATION FOR SEARCH CONSOLES ─── -->
   <meta name="google-site-verification" content="2PeCW0qX4IbYBR4KcD4XCO6GBvP1wOJ-NUDHQoqrkrc" />
@@ -136,7 +136,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" href="{% static 'assets/css/style.css' %}" as="style" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" />
 
   <!-- ─── PERFORMANCE OPTIMIZATION ─── -->
   <meta http-equiv="x-dns-prefetch-control" content="on" />
@@ -150,31 +150,33 @@
   <!--Hidden Input for Auth Status -->
   <input type="hidden" id="user-auth-status" value="{% if user.is_authenticated %}true{% else %}false{% endif %}">
 
-  <a href="#main-content" class="skip-link" style="position:absolute;top:-999px;left:0;background:#0f172a;color:#fff;padding:0.75rem 1.5rem;z-index:9999;">Skip to main content</a>
+  <!-- ─── SKIP LINK FOR ACCESSIBILITY ─── -->
+  <a href="#main-content" class="skip-link" style="position:absolute;top:-999px;left:0;background:#146c43;color:#fff;padding:0.75rem 1.5rem;z-index:9999;">Skip to main content</a>
 
-  <header class="x-header {% block nav_class %}{% endblock nav_class %}">
-    <div class="x-wrap">
-      <a href="{% url 'home:home' %}" class="x-logo" aria-label="2Hame home">
-        <img src="{% static 'assets/img/logo-nav.webp' %}" alt="2Hame" class="theme-logo-light" width="120" height="48" decoding="async" />
-        <img src="{% static 'assets/img/logo-dark-nav.webp' %}" alt="2Hame" class="theme-logo-dark" width="120" height="48" />
+  <!-- ─── NAVBAR ─── -->
+  <nav class="navbar transparent {% block nav_class %}{% endblock nav_class %}" role="navigation" aria-label="Main navigation">
+    <div class="nav-container">
+      <a href="{% url 'home:home' %}" class="nav-logo" aria-label="2Hame Home - Kenya's Real Estate Platform">
+        <img src="{% static 'assets/img/logo-nav.webp' %}" alt="2Hame - Kenya's Real Estate Platform" class="nav-logo-img theme-logo-light" width="120" height="40" decoding="async" />
+        <img src="{% static 'assets/img/logo-dark-nav.webp' %}" alt="2Hame - Kenya's Real Estate Platform" class="nav-logo-img theme-logo-dark" width="120" height="40" />
       </a>
-      <nav aria-label="Main navigation" style="display:contents">
-        <ul class="x-nav">
-          <li><a href="{% url 'home:properties' %}?listing=rent">Rent</a></li>
-          <li><a href="{% url 'home:properties' %}?listing=sale">Buy</a></li>
-          <li><a href="{% url 'home:properties' %}?listing=short_stay">Short stays</a></li>
-          <li><a href="{% url 'home:services' %}">Services</a></li>
-          <li><a href="{% url 'home:mover_map' %}">Movers</a></li>
-          <li><a href="{% url 'home:home' %}#solutions">Solutions</a></li>
-          <li><a href="{% url 'blog:blog_list' %}">Blog</a></li>
-        </ul>
-      </nav>
-      <div class="x-head-actions">
-        <a class="x-btn x-btn-orange" href="{% if user.is_authenticated %}{% url 'add_property' %}{% else %}{% url 'register' %}{% endif %}">List your property</a>
-        <button class="dark-toggle" type="button" aria-label="Toggle dark mode">{% icon "moon" %}</button>
+      <ul class="nav-menu" role="menubar">
+        <li role="none"><a href="{% url 'home:properties' %}" class="nav-link" role="menuitem">Homes</a></li>
+        <li role="none"><a href="{% url 'home:property_map' %}" class="nav-link" role="menuitem">Map</a></li>
+        <li role="none"><a href="{% url 'home:services' %}" class="nav-link" role="menuitem">Services</a></li>
+        <li role="none"><a href="{% url 'home:mover_map' %}" class="nav-link" role="menuitem">Movers</a></li>
+        <li role="none"><a href="{% url 'home:home' %}#how-it-works" class="nav-link" role="menuitem">How it works</a></li>
+        <li role="none"><a href="{% url 'home:home' %}#pms" class="nav-link" role="menuitem">Landlords</a></li>
+        <li role="none"><a href="{% url 'blog:blog_list' %}" class="nav-link" role="menuitem">Blog</a></li>
+        <li role="none"><a href="{% url 'home:home' %}#faq" class="nav-link" role="menuitem">FAQ</a></li>
+        <li role="none"><a href="{% url 'home:contact' %}" class="nav-link" role="menuitem">Support</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="dark-toggle" aria-label="Toggle dark mode">{% icon "moon" %}</button>
 
+        <!-- Profile Dropdown -->
         <div class="profile-dropdown" id="profile-dropdown">
-          <button class="profile-icon-btn" id="profile-dropdown-toggle" type="button" aria-label="Account menu" aria-expanded="false">
+          <button class="profile-icon-btn" id="profile-dropdown-toggle" aria-label="Account menu" aria-expanded="false">
             {% if request.user.is_authenticated %}
               {% if request.user.profile.profile_picture %}
                 <img src="{{ request.user.profile.profile_picture.url }}" alt="{{ request.user.username }}'s profile" class="profile-icon-avatar" width="32" height="32" />
@@ -204,31 +206,44 @@
             {% endif %}
           </div>
         </div>
-        <button class="x-burger" type="button" data-drawer aria-label="Open menu">&#9776;</button>
       </div>
+      <button class="hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
     </div>
-  </header>
+  </nav>
 
-  <div class="x-drawer" role="dialog" aria-label="Menu">
-    <button type="button" class="x-close" data-drawer aria-label="Close menu">&times;</button>
-    <a href="{% url 'home:home' %}">Home</a>
-    <a href="{% url 'home:properties' %}?listing=rent">Rent</a>
-    <a href="{% url 'home:properties' %}?listing=sale">Buy</a>
-    <a href="{% url 'home:properties' %}?listing=short_stay">Short stays</a>
-    <a href="{% url 'home:properties' %}#map">Map search</a>
-    <a href="{% url 'home:services' %}">Services &amp; repairs</a>
-    <a href="{% url 'home:mover_map' %}">Movers</a>
-    <a href="{% url 'home:home' %}#solutions">Solutions</a>
-    <a href="{% url 'blog:blog_list' %}">Blog</a>
-    <a href="{% url 'home:contact' %}">Support</a>
-    {% if request.user.is_authenticated %}
-      <a href="{% url 'my_profile' %}">My profile</a>
-      <a class="x-btn x-btn-orange" href="{% url 'add_property' %}">List your property</a>
-      <a class="x-btn x-btn-ghost" href="{% url 'logout' %}">Logout</a>
-    {% else %}
-      <a class="x-btn x-btn-orange" href="{% url 'register' %}">Create free account</a>
-      <a class="x-btn x-btn-ghost" href="{% url 'login' %}">Login</a>
-    {% endif %}
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" role="dialog" aria-label="Mobile navigation">
+    <div style="display:flex;align-items:center;gap:0.6rem;font-family:var(--font-display);font-weight:800;font-size:1.2rem;color:var(--primary);padding:0.5rem 1rem 1rem;">
+      <img src="{% static 'assets/img/logo-nav.webp' %}" alt="2Hame" class="theme-logo-light" style="width:32px;height:32px;border-radius:9px;object-fit:cover;" />
+      <img src="{% static 'assets/img/logo-dark-nav.webp' %}" alt="2Hame" class="theme-logo-dark" style="width:32px;height:32px;border-radius:9px;object-fit:cover;" />
+      2Hame
+    </div>
+    <a href="{% url 'home:home' %}">{% icon "home" %} Home</a>
+    <a href="{% url 'home:properties' %}">{% icon "neighborhood" %} Properties</a>
+    <a href="{% url 'home:property_map' %}">{% icon "map" %} Map Search</a>
+    <a href="{% url 'home:home' %}#how-it-works">{% icon "map" %} How it works</a>
+    <a href="{% url 'home:home' %}#pms">{% icon "edit" %} Landlords</a>
+    <a href="{% url 'home:home' %}#faq">{% icon "mail" %} FAQ</a>
+    <a href="{% url 'home:contact' %}">{% icon "mail" %} Support</a>
+    <a href="{% url 'blog:blog_list' %}">{% icon "newspaper" %} Blog</a>
+    <a href="{% url 'home:services' %}">{% icon "edit" %} Services</a>
+    <a href="{% url 'home:mover_map' %}">{% icon "truck" %} Movers Marketplace</a>
+    <a href="{% url 'my_profile' %}">{% icon "user" %} Profile</a>
+    <button type="button" class="dark-toggle" aria-label="Toggle dark mode">
+      <span class="dark-toggle-icon">{% icon "moon" %}</span>
+      <span class="dark-toggle-label">Dark Mode</span>
+    </button>
+    <div class="mobile-actions">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'my_profile' %}" class="btn btn-outline-dark btn-sm">{% icon "user" %} Profile</a>
+        <a href="{% url 'logout' %}" class="btn btn-primary btn-sm">{% icon "door" %} Logout</a>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn btn-outline-dark btn-sm">Login</a>
+        <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Register</a>
+      {% endif %}
+    </div>
   </div>
 
   <!-- ─── MAIN CONTENT ─── -->
@@ -236,60 +251,73 @@
     {% block content %}{% endblock content %}
   </main>
 
-  <footer class="x-footer" role="contentinfo">
-    <div class="x-wrap">
-      <div class="x-cta">
+  <!-- ─── FOOTER ─── -->
+  <footer class="footer" role="contentinfo">
+    <div class="container">
+      <div class="footer-grid">
         <div>
-          <h2>One platform for every property</h2>
-          <p>Sell, rent out, host short stays or manage a portfolio &mdash; or find your next place.</p>
-        </div>
-        <div class="x-btns">
-          <a class="x-btn x-btn-orange" href="{% if user.is_authenticated %}{% url 'add_property' %}{% else %}{% url 'register' %}{% endif %}">List your property</a>
-          <a class="x-btn x-btn-ghost" href="{% url 'home:properties' %}">Browse listings</a>
-        </div>
-      </div>
-      <div class="x-fgrid">
-        <div>
-          <img src="{% static 'assets/img/logo-dark-nav.webp' %}" alt="2Hame" width="140" height="56" loading="lazy" />
-          <p>Find, list, manage and move. Homes, BnBs, commercial space, land and the people who keep them running.</p>
-          <div class="x-social">
+          <div class="footer-brand-logo">
+            <img src="{% static 'assets/img/logo-dark-nav.webp' %}" alt="2Hame - Kenya's Real Estate Platform" class="footer-logo-img" width="120" height="40" />
+          </div>
+          <div class="footer-tagline">Find • Move • Settle</div>
+          <p class="footer-desc">Kenya's smartest real estate platform. Discover properties, list your rentals, and connect with verified movers across the country.</p>
+          <div class="footer-social">
             <a href="https://www.facebook.com/people/2hamehousing/61592460724805/" aria-label="Facebook" rel="noopener noreferrer">{% brand_icon "facebook" %}</a>
             <a href="https://x.com/2hamehousing" aria-label="Twitter/X" rel="noopener noreferrer">{% brand_icon "x-twitter" %}</a>
             <a href="https://instagram.com/2hame_housing" aria-label="Instagram" rel="noopener noreferrer">{% brand_icon "instagram" %}</a>
             <a href="https://linkedin.com/company/2hame_housing" aria-label="LinkedIn" rel="noopener noreferrer">{% brand_icon "linkedin" %}</a>
+            <a href="#" aria-label="YouTube" rel="noopener noreferrer">▶</a>
           </div>
         </div>
-        <nav aria-label="Explore">
-          <h4>Explore</h4>
-          <a href="{% url 'home:properties' %}?listing=rent">Homes to rent</a>
-          <a href="{% url 'home:properties' %}?listing=sale">Property for sale</a>
-          <a href="{% url 'home:properties' %}?listing=short_stay">BnBs &amp; short stays</a>
-          <a href="{% url 'home:services' %}">Repairs &amp; services</a>
-          <a href="{% url 'home:mover_map' %}">Movers marketplace</a>
-        </nav>
-        <nav aria-label="Company">
-          <h4>Company</h4>
-          <a href="{% url 'blog:blog_list' %}">Blog</a>
-          <a href="{% url 'home:contact' %}">Contact &amp; support</a>
-          <a href="{% url 'home:privacy_policy' %}">Privacy policy</a>
-          <a href="{% url 'home:terms_of_service' %}">Terms of service</a>
-          <a href="{% url "sitemap" %}">Sitemap</a>
-        </nav>
         <div>
-          <h4>Stay in the loop</h4>
-          <p>New listings and housing tips.</p>
-          <form method="post" action="{% url 'blog:newsletter_subscribe' %}" class="x-news">
+          <div class="footer-heading">Quick Links</div>
+          <ul class="footer-links">
+            <li><a href="{% url 'home:home' %}">→ Home</a></li>
+            <li><a href="{% url 'home:properties' %}">→ Properties</a></li>
+            <li><a href="{% url 'home:property_map' %}">→ Map Search</a></li>
+            <li><a href="{% url 'blog:blog_list' %}">→ Blog</a></li>
+            <li><a href="{% url 'home:contact' %}">→ Contact Us</a></li>
+            <li><a href="{% url 'home:mover_map' %}">→ Movers Marketplace</a></li>
+            <li><a href="{% url 'my_profile' %}">→ My Profile</a></li>
+            <li><a href="#">→ List a Property</a></li>
+            <li><a href="#">→ Move Cost Calculator</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-heading">Support</div>
+          <ul class="footer-links">
+            <li><a href="#">→ Help Center</a></li>
+            <li><a href="#">→ Safety Tips</a></li>
+            <li><a href="#">→ Report an Issue</a></li>
+            <li><a href="{% url 'home:privacy_policy' %}">→ Privacy Policy</a></li>
+            <li><a href="{% url 'home:terms_of_service' %}">→ Terms of Service</a></li>
+            <li><a href="{% url "sitemap" %}">→ Sitemap</a></li>
+          </ul>
+        </div>
+        <div>
+          <div class="footer-heading">Contact Us</div>
+          <ul class="footer-links" style="margin-bottom:1.25rem;">
+            <li><a href="#">{% icon "map-pin" %} Nairobi, Kenya</a></li>
+            <li><a href="tel:+254799804185">{% icon "phone" %} +254 799804185</a></li>
+            <li><a href="mailto:info@2Hame.com">{% icon "mail" %} info@2Hame.com</a></li>
+          </ul>
+          <div class="footer-heading">Newsletter</div>
+          <p style="font-size:0.85rem;margin-bottom:0.5rem;">Get new listings &amp; housing tips weekly.</p>
+          <form method="post" action="{% url 'blog:newsletter_subscribe' %}" class="footer-newsletter-form">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.path }}" />
-            <input type="email" name="email" placeholder="Your email" aria-label="Email for newsletter" required />
-            <button type="submit" class="x-btn x-btn-orange">Join</button>
+            <input type="email" name="email" class="footer-newsletter-input" placeholder="Your email" aria-label="Email for newsletter" required />
+            <button type="submit" class="btn btn-primary btn-sm">Join</button>
           </form>
-          <p style="margin-top:16px"><a href="tel:+254799804185">{% icon "phone" %} +254 799 804185</a><br><a href="mailto:info@2Hame.com">{% icon "mail" %} info@2Hame.com</a></p>
         </div>
       </div>
-      <div class="x-fbottom">
-        <span>&copy; {% now "Y" %} 2Hame. All rights reserved.</span>
-        <span>Powered by <a href="https://blackcodelab.com" target="_blank" rel="noopener noreferrer">BlackCodeLabs</a></span>
+      <div class="footer-bottom">
+        <p>© 2025 2Hame. All rights reserved. Powered by <strong style="color:var(--primary);"><a href="https://blackcodelab.com" target="_blank" rel="noopener noreferrer">BlackCodeLabs</a></strong></p>
+        <div class="footer-bottom-links">
+          <a href="{% url 'home:privacy_policy' %}">Privacy</a>
+          <a href="{% url 'home:terms_of_service' %}">Terms</a>
+          <a href="#">Cookies</a>
+        </div>
       </div>
     </div>
   </footer>
@@ -316,16 +344,16 @@
       success: { bg: '#22C55E', icon: '&#9989;' },
       error:   { bg: '#EF4444', icon: '&#10060;' },
       warning: { bg: '#F59E0B', icon: '&#9888;&#65039;' },
-      info:    { bg: '#2563EB', icon: '&#8505;&#65039;' },
+      info:    { bg: '#146c43', icon: '&#8505;&#65039;' },
       debug:   { bg: '#6B7280', icon: '&#128295;' }
     };
     queue.querySelectorAll('.toast-item').forEach(function (item, i) {
       var cfg = config[item.dataset.type] || config.info;
       var toast = document.createElement('div');
-      toast.style.cssText = 'pointer-events:auto;background:#fff;border-left:4px solid ' + cfg.bg + ';border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.18);padding:0.9rem 1.1rem;display:flex;align-items:flex-start;gap:0.6rem;font-family:var(--font-body,sans-serif);font-size:0.9rem;color:#1f2937;opacity:0;transform:translateX(30px);transition:all 0.3s ease;';
+      toast.style.cssText = 'pointer-events:auto;background:#fff;border-left:4px solid ' + cfg.bg + ';border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.18);padding:0.9rem 1.1rem;display:flex;align-items:flex-start;gap:0.6rem;font-family:var(--font-body,sans-serif);font-size:0.9rem;color:#1b3b2b;opacity:0;transform:translateX(30px);transition:all 0.3s ease;';
       toast.innerHTML = '<span style="font-size:1.05rem;flex-shrink:0;">' + cfg.icon + '</span>' +
         '<span style="flex:1;line-height:1.4;"></span>' +
-        '<span style="cursor:pointer;color:#9ca3af;font-size:1rem;line-height:1;">&times;</span>';
+        '<span style="cursor:pointer;color:#9eada6;font-size:1rem;line-height:1;">&times;</span>';
       toast.querySelector('span:nth-child(2)').textContent = item.textContent;
       toast.querySelector('span:last-child').addEventListener('click', function () { toast.remove(); });
       container.appendChild(toast);

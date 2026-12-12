@@ -21,8 +21,6 @@
 {% block title %}{{ site_name }} – Find Homes, Collect Rent & Hire Trusted Service Pros in Kenya{% endblock title %}
 
 <!-- ─── HOMEPAGE JSON-LD ─── -->
-{% block inject_css %}<link rel="stylesheet" href="{% static 'assets/vendor/leaflet/leaflet.css' %}" />{% endblock inject_css %}
-
 {% block property_schema %}
 <script type="application/ld+json">
 {
@@ -133,8 +131,9 @@
 </script>
 {% endblock property_schema %}
 
-
 {% block nav_class %}over-hero{% endblock nav_class %}
+
+{% block inject_css %}<link rel="stylesheet" href="{% static 'assets/vendor/leaflet/leaflet.css' %}" />{% endblock inject_css %}
 
 {% block content %}
 
@@ -151,7 +150,7 @@
         <span class="hero2-search-icon" aria-hidden="true">{% icon "search" %}</span>
         <span class="hero2-search-text">
           <small>Tuhame marketplace</small>
-          <input class="live-search" type="text" name="search" placeholder="Search homes by area, estate or name" value="{{ request.GET.search }}" aria-label="Search properties by location or name" />
+          <input class="live-search" type="text" name="search" placeholder="Search homes by area, estate or name" value="{{ search_query }}" aria-label="Search properties by location or name" />
         </span>
         <button type="submit" class="hero2-search-go" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
@@ -196,41 +195,477 @@
   </div>
 </section>
 
-<section class="x-section" id="solutions" aria-labelledby="solutions-title">
-  <div class="x-wrap">
-    <div class="x-head">
-      <span class="x-eyebrow">Who it&rsquo;s for</span>
-      <h2 class="x-title" id="solutions-title">Built for everyone around a property</h2>
-      <p class="x-lead">Tell us who you are and {{ site_name }} shows you the right tools.</p>
+<!-- ─── SERVICES ─── -->
+<section class="section svc-section" id="services" aria-labelledby="services-heading">
+  <div class="container svc-layout">
+    <div class="svc-intro fade-up">
+      <span class="hero2-eyebrow">Home services</span>
+      <h2 id="services-heading" class="svc-h2">Need something fixed? <em>Get a pro in minutes.</em></h2>
+      <p class="svc-lede">Browse local plumbers, electricians, cleaners and more. Compare ratings, send a request, and agree the price directly.</p>
+      <ul class="svc-points">
+        <li><i>1</i><div><b>Pick a trade</b><span>Search the list or the map near you.</span></div></li>
+        <li><i>2</i><div><b>Send a request</b><span>Describe the job, set a date, and the pro replies.</span></div></li>
+        <li><i>3</i><div><b>Rate the work</b><span>Reviews from real jobs keep quality high.</span></div></li>
+      </ul>
+      <div class="svc-cta">
+        <a href="{% url 'home:services' %}" class="hero2-btn hero2-btn-solid">Browse all services</a>
+        <a href="{% url 'home:services_map' %}" class="hero2-btn hero2-btn-ghost">{% icon "map" %} See on map</a>
+      </div>
+      <a class="svc-offer" href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}{% endif %}">Offer a service? Get listed free &rarr;</a>
     </div>
-    <div class="x-personas">
-      <a class="x-persona" href="{% url 'home:properties' %}"><span class="x-ico">{% icon "search" size=24 %}</span><h3>House hunters</h3><p>Compare rentals and homes for sale on a live map, save favourites and book viewings.</p><b>Start searching &rarr;</b></a>
-      <a class="x-persona" href="{% if user.is_authenticated %}{% url 'add_property' %}?listing=sale{% else %}{% url 'register' %}?type=owner{% endif %}"><span class="x-ico">{% icon "key" size=24 %}</span><h3>Owners &amp; sellers</h3><p>Sell a house, plot or building outright, or rent it out, from your own public page.</p><b>List a property &rarr;</b></a>
-      <a class="x-persona" href="{% if user.is_authenticated %}{% url 'add_property' %}?listing=short_stay{% else %}{% url 'register' %}?type=bnb{% endif %}"><span class="x-ico">{% icon "bed" size=24 %}</span><h3>BnB hosts</h3><p>Nightly and weekly rates, guest capacity, check-in times and a direct link to your Airbnb.</p><b>List your stay &rarr;</b></a>
-      <a class="x-persona" href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}?type=manager{% endif %}"><span class="x-ico">{% icon "building" size=24 %}</span><h3>Property managers</h3><p>Keep listings, tenants, rent, contracts and expenses in one dashboard.</p><b>Manage a portfolio &rarr;</b></a>
-      <a class="x-persona" href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}?type=provider{% endif %}"><span class="x-ico">{% icon "edit" size=24 %}</span><h3>Repair &amp; trade pros</h3><p>Plumbers, electricians, cleaners and other skilled workers: get found and take job requests.</p><b>Offer your service &rarr;</b></a>
-      <a class="x-persona" href="{% url 'home:mover_map' %}"><span class="x-ico">{% icon "truck" size=24 %}</span><h3>Movers</h3><p>Owners of trucks and pickups receive moving requests near them and send offers.</p><b>Open movers &rarr;</b></a>
+    <div class="svc-tiles">
+        <a class="svc-tile fade-up" style="--c:#38bdf8;" href="{% url 'home:services' %}?category=plumber"><span class="svc-tile-ico">&#128703;</span><span class="svc-tile-txt"><b>Plumbers</b><small>Leaks, taps, pipes</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#fbbf24;" href="{% url 'home:services' %}?category=electrician"><span class="svc-tile-ico">&#9889;</span><span class="svc-tile-txt"><b>Electricians</b><small>Wiring, sockets, lights</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#34d399;" href="{% url 'home:services' %}?category=cleaner"><span class="svc-tile-ico">&#129529;</span><span class="svc-tile-txt"><b>Cleaners</b><small>Home & move-out cleaning</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#f472b6;" href="{% url 'home:services' %}?category=painter"><span class="svc-tile-ico">&#127912;</span><span class="svc-tile-txt"><b>Painters</b><small>Interior & exterior</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#fb923c;" href="{% url 'home:services' %}?category=carpenter"><span class="svc-tile-ico">&#129690;</span><span class="svc-tile-txt"><b>Carpenters</b><small>Doors, shelves, repairs</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#a78bfa;" href="{% url 'home:services' %}?category=handyman"><span class="svc-tile-ico">&#128295;</span><span class="svc-tile-txt"><b>Handymen</b><small>The small jobs</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#4ade80;" href="{% url 'home:services' %}?category=gardener"><span class="svc-tile-ico">&#127793;</span><span class="svc-tile-txt"><b>Gardeners</b><small>Lawns & landscaping</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#f87171;" href="{% url 'home:services' %}?category=pest_control"><span class="svc-tile-ico">&#128027;</span><span class="svc-tile-txt"><b>Pest control</b><small>Fumigation & treatment</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#60a5fa;" href="{% url 'home:services' %}?category=security"><span class="svc-tile-ico">&#128737;</span><span class="svc-tile-txt"><b>Security</b><small>Guards & CCTV</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
+        <a class="svc-tile fade-up" style="--c:#2dd4bf;" href="{% url 'home:mover_map' %}"><span class="svc-tile-ico">&#128666;</span><span class="svc-tile-txt"><b>Movers</b><small>Book a moving truck</small></span><span class="svc-tile-go" aria-hidden="true">&rarr;</span></a>
     </div>
   </div>
 </section>
 
-<section class="x-section soft" aria-labelledby="featured-title">
-  <div class="x-wrap">
-    <div class="x-head">
-      <span class="x-eyebrow">New on {{ site_name }}</span>
-      <h2 class="x-title" id="featured-title">Latest listings</h2>
+<!-- ─── HOW IT WORKS ─── -->
+<section class="section" id="how-it-works" style="background:var(--light-bg);" aria-labelledby="how-heading">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="how-heading" class="section-title">How {{ site_name }} works</h2>
+      <p class="section-subtitle">Three roles, one platform.</p>
     </div>
-    {% if featured %}
-    <div class="x-grid">
-      {% for p in featured %}{% include 'home/partials/listing_card.html' %}{% endfor %}
+    <div class="steps2">
+      <div class="step2 fade-up"><span class="step2-n">1</span><h3>Renters find &amp; move</h3><p>Search verified listings by area or on the map, save favourites, book viewings, and hire a mover when you are ready.</p></div>
+      <div class="step2 fade-up"><span class="step2-n">2</span><h3>Landlords list &amp; add tenants</h3><p>List for free, then add each tenant to a unit. A rent bill is created automatically and recurs every month.</p></div>
+      <div class="step2 fade-up"><span class="step2-n">3</span><h3>Tenants pay, you confirm</h3><p>Tenants see only their own bills and report payment. You confirm it, and your dashboard and reports update instantly.</p></div>
     </div>
-    <p class="x-btns" style="margin-top:40px"><a class="x-btn x-btn-navy" href="{% url 'home:properties' %}">View all listings</a></p>
-    {% else %}
-    <div class="x-empty"><p class="x-lead">No listings yet. Be the first to publish one.</p></div>
+  </div>
+</section>
+
+<!-- ─── RENT MANAGEMENT (PMS) ─── -->
+<section class="section" id="pms" style="background:var(--white);" aria-labelledby="pms-heading">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="pms-heading" class="section-title">Rent management built in</h2>
+      <p class="section-subtitle">Everything a landlord needs to collect rent and keep records &mdash; no spreadsheets.</p>
+    </div>
+    <div class="pms-grid">
+      <div class="pms-card fade-up"><h3>Tenant roster</h3><p>See who lives where and who has paid this month at a glance.</p></div>
+      <div class="pms-card fade-up"><h3>Automatic monthly bills</h3><p>Rent, water, service charge &mdash; recurring bills are generated for you, including any months you missed.</p></div>
+      <div class="pms-card fade-up"><h3>Overdue tracking</h3><p>Late bills flip to overdue on their own so you know exactly who to follow up.</p></div>
+      <div class="pms-card fade-up"><h3>Payment confirmation</h3><p>A tenant&rsquo;s payment is only marked paid once you confirm it &mdash; no false &ldquo;paid&rdquo;.</p></div>
+      <div class="pms-card fade-up"><h3>Dashboard &amp; reports</h3><p>Money collected by day, month and method, per property, with daily and custom reports.</p></div>
+      <div class="pms-card fade-up"><h3>Private tenant portal</h3><p>Each tenant sees only their own bills, receipts and history.</p></div>
+    </div>
+    <div style="text-align:center;margin-top:2rem;">
+      <a href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}{% endif %}" class="btn btn-primary btn-lg">Start managing rent &mdash; it&rsquo;s free</a>
+    </div>
+  </div>
+</section>
+
+<!-- ─── ABOUT ─── -->
+<section class="section" style="background:var(--light-bg);" aria-labelledby="about-heading">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;" class="move-score-section-grid">
+      <div>
+        <div class="badge badge-primary" style="margin-bottom:1rem;color:var(--primary);">{% icon "home-outline" %} About 2Hame</div>
+        <h2 id="about-heading" class="section-title" style="text-align:left;margin-bottom:1rem;">Built To Make Moving Simple, Not Stressful</h2>
+        <p style="color:var(--gray-500);line-height:1.7;">
+          2Hame is Kenya's all-in-one real estate platform — connecting tenants, landlords, buyers, and agents directly with verified listings, transparent pricing, and the tools to search, list, and move with confidence.
+        </p>
+        <p style="color:var(--gray-500);line-height:1.7;margin-top:0.5rem;">
+          Our AI-powered search, interactive maps, and exclusive 2Hame Move Score™ make it easy to compare homes. For property owners, we offer free listings, a full rental management system with rent payment tracking, real-time analytics, secure payments, and a dedicated movers marketplace — a seamless experience from listing to move-in and every rent cycle after.
+        </p>
+        <div class="about-highlights">
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "check" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Verified Listings &amp; AI Search</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Every property verified by our team with AI-powered matching and smart filters.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "map" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Interactive Map &amp; Move Score™</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Explore properties on live maps with neighborhood insights and our exclusive Move Score.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "handshake" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Zero Middlemen + Direct Connect</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Talk directly to landlords, tenants, and verified movers — no hidden fees or intermediaries.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "bar-chart" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Rent Tracking &amp; Owner Dashboard</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Add tenants, bill rent monthly, and see who's paid at a glance — plus free listings and real-time analytics.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "truck" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Movers Marketplace &amp; Cost Calculator</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Book verified movers and plan your budget with our comprehensive move cost calculator.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "map-pin" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Built For Kenya</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Local pricing, local neighbourhoods, local support — designed for Kenyans by Kenyans.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="about-stats-grid">
+        <div class="about-stat-card">
+          <div class="about-stat-num" style="color:var(--primary)">{{ total_active_properties|default:"0" }}+</div>
+          <div class="about-stat-label">Active Listings</div>
+        </div>
+        <div class="about-stat-card">
+          <div class="about-stat-num" style="color:var(--primary)">{{ categories|length|default:"0" }}</div>
+          <div class="about-stat-label">Property Categories</div>
+        </div>
+        <div class="about-stat-card">
+          <div class="about-stat-num" style="color:var(--primary)">24/7</div>
+          <div class="about-stat-label">Support Available</div>
+        </div>
+        <div class="about-stat-card">
+          <div class="about-stat-num" style="color:var(--primary)">100%</div>
+          <div class="about-stat-label">Verified Listings</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOR PROPERTY OWNERS CTA ─── -->
+<section class="section" style="background:var(--white);" aria-labelledby="owner-heading">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;" class="move-score-section-grid">
+      <div>
+        <div class="badge badge-primary" style="margin-bottom:1rem;color:var(--primary);">{% icon "building" %} For Property Owners</div>
+        <h2 id="owner-heading" class="section-title" style="text-align:left;margin-bottom:1rem;">List Your Property &amp; <span style="color:var(--primary);">Find Tenants Fast</span></h2>
+        <p style="color:var(--gray-500);margin-bottom:0.5rem;line-height:1.7;">
+          Whether you're a landlord, real estate agent, or developer — reach thousands of verified tenants and buyers actively searching for their next home, and run your rentals with a built-in rental management system for rent billing and payment tracking.
+        </p>
+        <p style="color:var(--gray-500);line-height:1.7;">
+          List your property for free and get your own branded property website on 2Hame — plus real-time analytics, secure payment processing, and direct communication tools. Track views, inquiries, and engagement metrics to understand what's working.
+        </p>
+        <div class="about-highlights">
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "check" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Free Listings &amp; Premium Visibility</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">List your property for free with premium options to boost visibility among thousands of active tenants and buyers.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "globe" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Your Own Free Property Website</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Get a branded portfolio website hosted on 2Hame — no coding, no separate hosting — to share instead of building your own site.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "bar-chart" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Analytics Dashboard &amp; Performance Tracking</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Track views, inquiries, and engagement metrics to understand what's working and optimize your listings.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "handshake" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Direct Communication &amp; Secure Payments</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Connect directly with serious tenants via encrypted chat and process deposits and rent securely through our platform.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "map" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Interactive Maps &amp; Move Score™</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Showcase your property on live maps with neighborhood insights and the 2Hame Move Score to attract quality tenants.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "user" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Add Tenants &amp; Track Rent Payments</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Add tenants to your property, bill them monthly, and see who has and hasn't paid — tenants pay and mark rent as paid right from their profile.</p>
+            </div>
+          </div>
+          <div class="about-highlight-item">
+            <div class="about-highlight-icon">{% icon "truck" %}</div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Movers Marketplace Integration</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Connect tenants with verified movers for a seamless move-in experience — from listing to move-in day.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="owner-cta-panel">
+        <div class="owner-dashboard-preview" aria-hidden="true">
+          <div class="browser-chrome">
+            <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+            <div class="browser-bar"></div>
+          </div>
+          <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="400" height="220" fill="none"/>
+            <!-- sidebar -->
+            <rect x="0" y="0" width="70" height="220" fill="#0c1d13"/>
+            <circle cx="35" cy="24" r="8" fill="#22c55e"/>
+            <rect x="18" y="46" width="34" height="6" rx="3" fill="rgba(255,255,255,0.14)"/>
+            <rect x="18" y="62" width="34" height="6" rx="3" fill="rgba(255,255,255,0.28)"/>
+            <rect x="18" y="78" width="34" height="6" rx="3" fill="rgba(255,255,255,0.14)"/>
+            <rect x="18" y="94" width="34" height="6" rx="3" fill="rgba(255,255,255,0.14)"/>
+            <!-- stat cards -->
+            <rect x="86" y="16" width="92" height="50" rx="8" fill="rgba(255,255,255,0.06)"/>
+            <rect x="98" y="28" width="40" height="6" rx="3" fill="rgba(255,255,255,0.3)"/>
+            <rect x="98" y="42" width="60" height="10" rx="3" fill="#22c55e"/>
+            <rect x="188" y="16" width="92" height="50" rx="8" fill="rgba(255,255,255,0.06)"/>
+            <rect x="200" y="28" width="40" height="6" rx="3" fill="rgba(255,255,255,0.3)"/>
+            <rect x="200" y="42" width="50" height="10" rx="3" fill="#4ade80"/>
+            <rect x="290" y="16" width="94" height="50" rx="8" fill="rgba(255,255,255,0.06)"/>
+            <rect x="302" y="28" width="40" height="6" rx="3" fill="rgba(255,255,255,0.3)"/>
+            <rect x="302" y="42" width="45" height="10" rx="3" fill="#86efac"/>
+            <!-- chart -->
+            <rect x="86" y="78" width="180" height="126" rx="8" fill="rgba(255,255,255,0.06)"/>
+            <polyline points="98,170 122,150 146,158 170,120 194,132 218,98 242,110" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="98,170 122,150 146,158 170,120 194,132 218,98 242,110 242,190 98,190" fill="rgba(34,197,94,0.15)" stroke="none"/>
+            <!-- donut -->
+            <rect x="278" y="78" width="106" height="126" rx="8" fill="rgba(255,255,255,0.06)"/>
+            <circle cx="331" cy="130" r="30" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="12"/>
+            <circle cx="331" cy="130" r="30" fill="none" stroke="#22c55e" stroke-width="12" stroke-dasharray="120 190" stroke-linecap="round"/>
+            <rect x="296" y="172" width="70" height="6" rx="3" fill="rgba(255,255,255,0.2)"/>
+            <rect x="296" y="184" width="50" height="6" rx="3" fill="rgba(255,255,255,0.12)"/>
+          </svg>
+        </div>
+        <div class="owner-cta-btn-row">
+          {% if request.user.is_authenticated and request.user.profile.role == 'owner' and request.user.profile.is_verified_owner %}
+            <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">Go To Dashboard →</a>
+            <span class="owner-cta-note">You're a verified owner — manage your listings and analytics.</span>
+          {% else %}
+            <a href="{% url 'edit_profile' %}" class="btn btn-primary btn-lg">Become An Owner →</a>
+            <span class="owner-cta-note">Free to list. Verification usually takes less than 24 hours.</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CATEGORIES ─── -->
+<section class="section" style="background:var(--light-bg);" aria-labelledby="categories-heading">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="categories-heading" class="section-title">Browse by Category</h2>
+      <p class="section-subtitle">Find exactly the type of home you're looking for — or list yours</p>
+    </div>
+    <div class="categories-grid">
+      {% for category in categories %}
+        <a href="{% url 'home:properties' %}?property_type={{ category.type }}" class="category-card fade-up" title="Browse {{ category.label }} in Kenya">
+          <span class="category-icon">{% icon category.icon %}</span>
+          <div class="category-name">{{ category.label }}</div>
+          <div class="category-count">{{ category.count|default:"0" }} listings</div>
+        </a>
+      {% empty %}
+        <p style="grid-column:1/-1;text-align:center;color:var(--gray-400);">No categories available</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ─── WHY 2Hame ─── -->
+<section class="section features-bg" aria-labelledby="features-heading">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="features-heading" class="section-title" style="color:#fff;">Why Choose 2Hame?</h2>
+      <p class="section-subtitle" style="color:rgba(255,255,255,0.65);">Everything you need to find, move, and settle into your perfect home</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card fade-up">
+        <div class="feature-icon">{% icon "check" %}</div>
+        <div class="feature-title">Verified Properties</div>
+        <div class="feature-desc">Every listing is verified by our team to ensure accuracy, safety, and legitimacy before it appears on the platform.</div>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">{% icon "phone" %}</div>
+        <div class="feature-title">Direct Landlord Contacts</div>
+        <div class="feature-desc">Connect directly with property owners via call, WhatsApp or email — zero middlemen, zero extra fees.</div>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">{% icon "brain" %}</div>
+        <div class="feature-title">Smart Location Search</div>
+        <div class="feature-desc">Our AI-powered search understands neighbourhoods, distance, and lifestyle fit to show you the most relevant homes.</div>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">{% icon "map" %}</div>
+        <div class="feature-title">Interactive Maps</div>
+        <div class="feature-desc">Explore properties on a live map with custom markers, radius search, and real-time availability filters.</div>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">{% icon "bar-chart" %}</div>
+        <div class="feature-title">Rent Payment Tracking</div>
+        <div class="feature-desc">A full rental management system — add tenants, bill rent monthly, and see who has and hasn't paid, all in one dashboard.</div>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon">{% icon "lock" %}</div>
+        <div class="feature-title">Secure Communication</div>
+        <div class="feature-desc">End-to-end encrypted chats, secure document sharing, and a safe environment for every conversation.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── MOVE SCORE ─── -->
+<section class="section" style="background:var(--white);" aria-labelledby="movescore-heading">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;" class="move-score-section-grid">
+      <div>
+        <div class="badge badge-primary" style="margin-bottom:1rem;">{% icon "award" %} Exclusive Feature</div>
+        <h2 id="movescore-heading" class="section-title" style="text-align:left;margin-bottom:1rem;">2Hame Move Score™</h2>
+        <p style="color:var(--gray-500);margin-bottom:1.5rem;line-height:1.7;">Every property receives a comprehensive score that helps you quickly understand how good a move it really is — before you even visit.</p>
+        <div style="display:flex;flex-direction:column;gap:0.875rem;">
+          <div style="display:flex;align-items:center;gap:1rem;">
+            <div style="width:42px;height:42px;background:rgba(20,108,67,0.1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;" aria-hidden="true">{% icon "shield" %}</div>
+            <div><strong style="font-size:0.9rem;color:var(--gray-800);">Safety Score</strong><p style="font-size:0.82rem;color:var(--gray-400);">Neighbourhood security, lighting, crime rates</p></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:1rem;">
+            <div style="width:42px;height:42px;background:rgba(34,197,94,0.1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;" aria-hidden="true">{% icon "bus" %}</div>
+            <div><strong style="font-size:0.9rem;color:var(--gray-800);">Transport Access</strong><p style="font-size:0.82rem;color:var(--gray-400);">Proximity to bus stops, matatus, expressways</p></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:1rem;">
+            <div style="width:42px;height:42px;background:rgba(245,158,11,0.1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;" aria-hidden="true">{% icon "store" %}</div>
+            <div><strong style="font-size:0.9rem;color:var(--gray-800);">Nearby Amenities</strong><p style="font-size:0.82rem;color:var(--gray-400);">Schools, hospitals, supermarkets, banks</p></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:1rem;">
+            <div style="width:42px;height:42px;background:rgba(239,68,68,0.1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;" aria-hidden="true">{% icon "money" %}</div>
+            <div><strong style="font-size:0.9rem;color:var(--gray-800);">Cost &amp; Value</strong><p style="font-size:0.82rem;color:var(--gray-400);">Price vs. market average, utilities included</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="move-score-card">
+          <div class="move-score-title">{% icon "award" %} 2Hame Move Score™ — Kilimani Heights</div>
+          <div class="move-score-main">
+            <div class="move-score-circle"><span class="move-score-num">91</span></div>
+            <div class="move-score-bars">
+              <div class="score-bar-item">
+                <span class="score-bar-label">Safety</span>
+                <div class="score-bar-track"><div class="score-bar-fill" data-width="94%" style="width:0%"></div></div>
+                <span style="color:rgba(255,255,255,0.8);font-size:0.75rem;width:28px;text-align:right;">94%</span>
+              </div>
+              <div class="score-bar-item">
+                <span class="score-bar-label">Accessibility</span>
+                <div class="score-bar-track"><div class="score-bar-fill" data-width="88%" style="width:0%"></div></div>
+                <span style="color:rgba(255,255,255,0.8);font-size:0.75rem;width:28px;text-align:right;">88%</span>
+              </div>
+              <div class="score-bar-item">
+                <span class="score-bar-label">Cost Value</span>
+                <div class="score-bar-track"><div class="score-bar-fill" data-width="82%" style="width:0%"></div></div>
+                <span style="color:rgba(255,255,255,0.8);font-size:0.75rem;width:28px;text-align:right;">82%</span>
+              </div>
+              <div class="score-bar-item">
+                <span class="score-bar-label">Amenities</span>
+                <div class="score-bar-track"><div class="score-bar-fill" data-width="96%" style="width:0%"></div></div>
+                <span style="color:rgba(255,255,255,0.8);font-size:0.75rem;width:28px;text-align:right;">96%</span>
+              </div>
+              <div class="score-bar-item">
+                <span class="score-bar-label">Transport</span>
+                <div class="score-bar-track"><div class="score-bar-fill" data-width="90%" style="width:0%"></div></div>
+                <span style="color:rgba(255,255,255,0.8);font-size:0.75rem;width:28px;text-align:right;">90%</span>
+              </div>
+            </div>
+          </div>
+          <div style="padding:1rem;background:rgba(255,255,255,0.05);border-radius:10px;text-align:center;">
+            <div style="color:var(--accent);font-weight:800;font-size:1.1rem;">Excellent Move {% icon "sparkles" %}</div>
+            <div style="color:rgba(255,255,255,0.6);font-size:0.8rem;margin-top:0.25rem;">Top 8% of properties in Nairobi</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FEATURED LISTINGS ─── -->
+<section class="section" style="background:var(--light-bg);" aria-labelledby="featured-heading">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="featured-heading" class="section-title">Featured Listings</h2>
+      <p class="section-subtitle">Hand-picked properties with exceptional value and quality</p>
+    </div>
+
+    {% if search_query %}
+      <div style="margin-bottom:1.5rem;padding:1rem;background:var(--white);border-radius:var(--radius);border:1px solid var(--gray-200);">
+        <p style="color:var(--gray-600);">
+          <strong>Search results for:</strong> "{{ search_query }}"
+          <a href="{% url 'home:home' %}" style="color:var(--primary);margin-left:1rem;">Clear search →</a>
+        </p>
+      </div>
     {% endif %}
+
+    <div class="properties-grid mobile-carousel-grid">
+      {% for property in properties %}
+        <article class="property-card fade-up" itemscope itemtype="https://schema.org/RealEstateListing">
+          <meta itemprop="url" content="{{ site_url }}{% url 'home:about_property' property.slug %}" />
+          <meta itemprop="description" content="{{ property.description|default:property.title|truncatechars:200 }}" />
+          <div class="property-img-wrap">
+            {% if property.main_image %}
+              <meta itemprop="image" content="{{ site_url }}{{ property.main_image.url }}" />
+              <div style="width:100%;height:100%;background-image:url('{{ property.main_image.url }}');background-size:cover;background-position:center;" role="img" aria-label="{{ property.title }}"></div>
+            {% else %}
+              <meta itemprop="image" content="{{ site_url }}{% static 'assets/img/og-image.png' %}" />
+              <div style="width:100%;height:100%;background-image:url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600&auto=format&fit=crop&q=80');background-size:cover;background-position:center;" role="img" aria-label="{{ property.title }}"></div>
+            {% endif %}
+            <div class="property-badge featured">{{ property.get_property_type_display }}</div>
+            <div class="property-save" data-id="prop-{{ property.id }}" role="button" aria-label="Save property">{% icon "heart-outline" %}</div>
+          </div>
+          <div class="property-body">
+            <div class="property-name" itemprop="name">{{ property.title }}</div>
+            <div class="property-location">{% icon "map-pin" %} <span itemprop="address">{{ property.address|truncatechars:40 }}</span></div>
+            <div class="property-meta">
+              {% if property.bedrooms %}<div class="property-meta-item">{% icon "bed" %} <span itemprop="numberOfRooms">{{ property.bedrooms }}</span> Beds</div>{% endif %}
+              {% if property.bathrooms %}<div class="property-meta-item">{% icon "shower" %} <span itemprop="numberOfBathroomsTotal">{{ property.bathrooms|floatformat:"-1" }}</span> Baths</div>{% endif %}
+              {% if property.area_sqft %}<div class="property-meta-item">{% icon "ruler-tri" %} <span itemprop="floorSize">{{ property.area_sqft|floatformat:"0" }}</span> sq ft</div>{% endif %}
+            </div>
+            <div class="property-footer">
+              <div class="property-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+                <span itemprop="priceCurrency" content="KES">KES</span> <span itemprop="price">{{ property.price|floatformat:"0"|intcomma }}</span> <span>{{ property.price_suffix }}</span>
+                <meta itemprop="availability" content="https://schema.org/InStock" />
+              </div>
+              {% if property.review_count %}
+              <div class="property-rating" itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating">
+                <span class="rating-star">{% icon "star" filled=True size=14 %}</span> <span itemprop="ratingValue">{{ property.avg_rating|floatformat:1 }}</span> (<span itemprop="reviewCount">{{ property.review_count }}</span>)
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          <div style="padding:0 1.25rem 1.25rem;">
+            <a href="{% url 'home:about_property' property.slug %}" class="btn btn-primary" style="width:100%;justify-content:center;">View Details</a>
+          </div>
+        </article>
+      {% empty %}
+        <div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;background:var(--white);border-radius:var(--radius-lg);">
+          <div style="font-size:4rem;margin-bottom:1rem;">{% icon "search" %}</div>
+          <h3 style="color:var(--gray-500);margin-bottom:0.5rem;">No properties found</h3>
+          <p style="color:var(--gray-400);">Try adjusting your search criteria</p>
+          <a href="{% url 'home:home' %}" class="btn btn-primary" style="margin-top:1rem;">Clear Search</a>
+        </div>
+      {% endfor %}
+    </div>
+    <div style="text-align:center;margin-top:2.5rem;">
+      <a href="{% url 'home:properties' %}" class="btn btn-outline-dark btn-lg">View All Properties →</a>
+    </div>
   </div>
 </section>
 
+<!-- ─── MAP ─── -->
 {% if map_points %}
 <section aria-labelledby="map-title">
   <div class="x-section" style="padding-bottom:40px">
@@ -256,104 +691,54 @@
 {{ map_points|json_script:"map-points" }}
 {% endif %}
 
-<section class="x-section" id="services" aria-labelledby="services-title">
-  <div class="x-wrap">
-    <div class="x-head">
-      <span class="x-eyebrow">Repairs &amp; services</span>
-      <h2 class="x-title" id="services-title">Something broken? Find a pro</h2>
+<!-- ─── TESTIMONIALS ─── -->
+<section class="section" style="background:var(--light-bg);" aria-labelledby="testimonials-heading">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="testimonials-heading" class="section-title">What Our Users Say</h2>
+      <p class="section-subtitle">Real feedback from tenants, buyers, and property owners using 2Hame</p>
     </div>
-    <div class="x-personas">
-      {% url 'home:services' as services_url %}
-      <a class="x-persona" href="{{ services_url }}?category=plumber"><h3>Plumbers</h3><p>Leaks, taps and pipes.</p></a>
-      <a class="x-persona" href="{{ services_url }}?category=electrician"><h3>Electricians</h3><p>Wiring, sockets and lights.</p></a>
-      <a class="x-persona" href="{{ services_url }}?category=cleaner"><h3>Cleaners</h3><p>Home, move-out and BnB turnover cleaning.</p></a>
-      <a class="x-persona" href="{{ services_url }}?category=handyman"><h3>Handymen &amp; fundis</h3><p>Carpentry, painting and the small jobs.</p></a>
-    </div>
-    <p class="x-btns" style="margin-top:36px">
-      <a class="x-btn x-btn-navy" href="{% url 'home:services' %}">All services</a>
-      <a class="x-btn x-btn-line" href="{% url 'home:services_map' %}">See them on the map</a>
-    </p>
-  </div>
-</section>
-
-<section class="x-section soft" id="how-it-works" aria-labelledby="how-title">
-  <div class="x-wrap">
-    <div class="x-head"><span class="x-eyebrow">How it works</span><h2 class="x-title" id="how-title">Live in three steps</h2></div>
-    <div class="x-steps">
-      <div class="x-step"><h3>Create your account</h3><p>Say whether you are looking, listing, hosting, managing or offering a service.</p></div>
-      <div class="x-step"><h3>Publish or search</h3><p>Add photos, a map pin and your price per night, month or sale. Or search and save what you like.</p></div>
-      <div class="x-step"><h3>Talk directly</h3><p>Visitors reach you by WhatsApp, a viewing request or your Airbnb link. No middlemen.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="x-section dark" id="pms" aria-labelledby="pms-title">
-  <div class="x-wrap">
-    <div class="x-head"><span class="x-eyebrow">Run your properties</span><h2 class="x-title" id="pms-title">More than a listing site</h2><p class="x-lead">Your dashboard keeps the business side in order.</p></div>
-    <div class="x-split">
-      <div class="x-panel">
-        <h3>For landlords &amp; managers</h3>
-        <ul class="x-checks">
-          <li>Add tenants and bill them for rent each month</li>
-          <li>See at a glance who has and hasn&rsquo;t paid</li>
-          <li>Store contracts, expenses and maintenance bills</li>
-          <li>Each tenant sees only their own bills</li>
-        </ul>
-        <a class="x-btn x-btn-orange" href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}?type=manager{% endif %}">Start managing</a>
-      </div>
-      <div class="x-panel">
-        <h3>For BnB &amp; short-stay hosts</h3>
-        <ul class="x-checks">
-          <li>Price per night or week, with a cleaning fee</li>
-          <li>Guests, beds, check-in and check-out times and house rules</li>
-          <li>Send guests to your Airbnb listing to book</li>
-          <li>A public page that shows all your stays on a map</li>
-        </ul>
-        <a class="x-btn x-btn-orange" href="{% if user.is_authenticated %}{% url 'add_property' %}?listing=short_stay{% else %}{% url 'register' %}?type=bnb{% endif %}">List a stay</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-{% if plans %}
-<section class="x-section" id="pricing" aria-labelledby="pricing-title">
-  <div class="x-wrap">
-    <div class="x-head"><span class="x-eyebrow">Pricing</span><h2 class="x-title" id="pricing-title">Simple plans</h2></div>
-    <div class="x-plans">
-      {% for plan in plans %}
-      <div class="x-plan">
-        <h3>{{ plan.name }}</h3>
-        <div class="x-amount">{% if plan.price %}KES {{ plan.price|floatformat:"0"|intcomma }}<small> {% if plan.billing_period == 'monthly' %}/ month{% elif plan.billing_period == 'annual' %}/ year{% endif %}</small>{% else %}Free{% endif %}</div>
-        {% if plan.description %}<p>{{ plan.description }}</p>{% endif %}
-        <a class="x-btn x-btn-navy" href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}{% endif %}">Get started</a>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
-
-{% if testimonials %}
-<section class="x-section soft" aria-labelledby="reviews-title">
-  <div class="x-wrap">
-    <div class="x-head"><span class="x-eyebrow">Reviews</span><h2 class="x-title" id="reviews-title">What people say</h2></div>
-    <div class="x-grid">
+    <div class="testimonials-grid">
       {% for t in testimonials %}
-      <blockquote class="x-quote">
-        <span class="x-stars" aria-label="{{ t.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= t.rating %}&#9733;{% endif %}{% endfor %}</span>
-        <p>{{ t.comment }}</p>
-        <footer><strong>{{ t.reviewer_name }}</strong> &middot; {{ t.get_reviewer_type_display }}, {{ t.location }}</footer>
-      </blockquote>
+        <div class="testimonial-card fade-up">
+          <div class="testimonial-quote-icon">{% icon "quote" %}</div>
+          <div class="testimonial-stars">
+            {% for i in "12345" %}
+              {% if forloop.counter <= t.rating %}
+                <span>{% icon "star" %}</span>
+              {% else %}
+                {% icon "star-outline" %}
+              {% endif %}
+            {% endfor %}
+          </div>
+          <p class="testimonial-text">{{ t.comment|truncatewords:32 }}</p>
+          <div class="testimonial-footer">
+            <div class="testimonial-avatar">{{ t.reviewer_name|first|upper }}</div>
+            <div>
+              <div class="testimonial-name">{{ t.reviewer_name }}, {{ t.get_reviewer_type_display }}{% if t.is_verified %} {% icon "check" %}{% endif %}</div>
+              <div class="testimonial-location">{{ t.location }}</div>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="testimonial-card fade-up" style="grid-column:1/-1;max-width:560px;margin-inline:auto;text-align:center;">
+          <div class="testimonial-quote-icon">{% icon "quote" %}</div>
+          <p class="testimonial-text">Used {{ site_name }} to find, list or manage a property? Be the first to share how it went.</p>
+          <a class="btn btn-primary" href="{% url 'home:contact' %}">Share your experience</a>
+        </div>
       {% endfor %}
     </div>
   </div>
 </section>
-{% endif %}
 
+<!-- ─── PARTNERS ─── -->
 {% if partners %}
-<section class="x-section" aria-labelledby="partners-heading">
-  <div class="x-wrap">
-    <div class="x-head"><h2 id="partners-heading" class="x-title">Our partners</h2></div>
+<section class="section" style="background:var(--white);" aria-labelledby="partners-heading">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="partners-heading" class="section-title">Our Trusted Partners</h2>
+      <p class="section-subtitle">Working with Kenya's leading banks, movers and service providers</p>
+    </div>
     <div class="partners-marquee">
       <div class="partners-track" id="partners-carousel">
         {% include "home/_partner_logos.html" %}
@@ -364,18 +749,21 @@
 </section>
 {% endif %}
 
-<section class="x-section soft x-faq" id="faq" aria-labelledby="faq-heading">
-  <div class="x-wrap" style="max-width:820px">
-    <div class="x-head"><h2 id="faq-heading" class="x-title">Frequently asked questions</h2></div>
-    <details><summary>Who can list on {{ site_name }}?</summary><p>Property owners and sellers, BnB hosts, and property managers or agencies. Choose your account type on your profile and you can change it later.</p></details>
-    <details><summary>Can I book a BnB here?</summary><p>No. {{ site_name }} lists short stays and links you to the host&rsquo;s Airbnb or own booking page, or lets you message them.</p></details>
-    <details><summary>How do tenants pay rent?</summary><p>Tenants pay the landlord directly, then report the payment in their portal. The bill shows as awaiting confirmation until the landlord confirms it.</p></details>
-    <details><summary>Can a tenant see other tenants&rsquo; bills?</summary><p>No. Each tenant only sees their own bills and payments.</p></details>
-    <details><summary>Are listings verified?</summary><p>Owners go through a verification step before they get landlord tools. Always view a property before paying money. <a href="{% url 'home:contact' %}">Report a problem</a>.</p></details>
+
+<!-- ─── FAQ ─── -->
+<section class="section" id="faq" style="background:var(--light-bg);" aria-labelledby="faq-heading">
+  <div class="container" style="max-width:820px;">
+    <div class="section-header"><h2 id="faq-heading" class="section-title">Frequently asked questions</h2></div>
+    <details class="faq2 fade-up"><summary>Is it free for landlords?</summary><p>Listing your property is free. Rent management tools are available from your landlord dashboard.</p></details>
+    <details class="faq2 fade-up"><summary>How do tenants pay rent?</summary><p>Tenants pay you directly, then report the payment in their portal. The bill shows as awaiting confirmation until you confirm it.</p></details>
+    <details class="faq2 fade-up"><summary>Can a tenant see other tenants&rsquo; bills?</summary><p>No. Each tenant only sees their own bills and payments.</p></details>
+    <details class="faq2 fade-up"><summary>How does a tenant get access?</summary><p>They create a Tuhame account. You then add them to your property using their email, and their bills appear in their profile.</p></details>
+    <details class="faq2 fade-up"><summary>Are listings verified?</summary><p>Owners go through a verification step before they get landlord tools. <a href="{% url 'home:contact' %}">Contact support</a> if something looks wrong.</p></details>
   </div>
 </section>
 
-{% include 'home/_lead_popup.html' %}
-{% endblock content %}
 
+{% include 'home/_lead_popup.html' %}
+
+{% endblock content %}
 {% block vendor_js %}<script src="{% static 'assets/vendor/leaflet/leaflet.js' %}" defer></script>{% endblock vendor_js %}

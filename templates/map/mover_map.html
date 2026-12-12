@@ -17,45 +17,45 @@
 <style>
   .mover-card {
     background: var(--white, #fff);
-    border: 1px solid var(--gray-200, #e5e7eb);
+    border: 1px solid var(--gray-200, #e6eae8);
     border-radius: var(--radius-lg, 12px);
     padding: 1rem;
     margin-bottom: 0.85rem;
     cursor: pointer;
     transition: all 0.15s ease;
   }
-  .mover-card:hover, .mover-card.active { border-color: var(--primary, #2563EB); box-shadow: 0 4px 14px rgba(37,99,235,0.12); }
-  .mover-card .route-line { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--gray-700, #374151); margin-bottom: 0.5rem; }
+  .mover-card:hover, .mover-card.active { border-color: var(--primary, #146c43); box-shadow: 0 4px 14px rgba(20,108,67,0.12); }
+  .mover-card .route-line { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--gray-700, #3a4e44); margin-bottom: 0.5rem; }
   .mover-card .route-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
   .mover-card .route-dot.from { background: #EF4444; }
   .mover-card .route-dot.to { background: #22C55E; }
-  .mover-card .meta-row { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: var(--gray-400, #9ca3af); margin-bottom: 0.65rem; }
-  .mover-card .meta-pill { background: var(--gray-100, #f3f4f6); padding: 0.2rem 0.55rem; border-radius: 999px; }
-  .commit-panel { display: none; border-top: 1px dashed var(--gray-200, #e5e7eb); margin-top: 0.65rem; padding-top: 0.65rem; }
+  .mover-card .meta-row { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: var(--gray-400, #9eada6); margin-bottom: 0.65rem; }
+  .mover-card .meta-pill { background: var(--gray-100, #f3f6f4); padding: 0.2rem 0.55rem; border-radius: 999px; }
+  .commit-panel { display: none; border-top: 1px dashed var(--gray-200, #e6eae8); margin-top: 0.65rem; padding-top: 0.65rem; }
   .commit-panel.open { display: block; }
   .commit-panel input[type="number"] {
-    width: 100%; padding: 0.55rem 0.7rem; border: 1.5px solid var(--gray-200, #e5e7eb);
+    width: 100%; padding: 0.55rem 0.7rem; border: 1.5px solid var(--gray-200, #e6eae8);
     border-radius: var(--radius, 8px); font-size: 0.9rem; margin-bottom: 0.5rem;
   }
   .btn-commit { width: 100%; background: var(--accent, #22C55E); color: #fff; border: none; padding: 0.6rem; border-radius: var(--radius, 8px); font-weight: 700; cursor: pointer; font-size: 0.85rem; }
-  .btn-commit:disabled { background: var(--gray-300, #d1d5db); cursor: not-allowed; }
+  .btn-commit:disabled { background: var(--gray-300, #d2dad6); cursor: not-allowed; }
   .committed-badge { background: rgba(34,197,94,0.12); color: #16A34A; font-size: 0.78rem; font-weight: 700; padding: 0.4rem 0.6rem; border-radius: var(--radius, 8px); text-align: center; }
   .role-banner {
-    background: rgba(37,99,235,0.08); border: 1px solid rgba(37,99,235,0.2);
+    background: rgba(20,108,67,0.08); border: 1px solid rgba(20,108,67,0.2);
     border-radius: var(--radius, 8px); padding: 0.75rem 0.9rem; margin-bottom: 0.85rem;
-    font-size: 0.8rem; color: #1E3A8A; position: relative;
+    font-size: 0.8rem; color: #0a3d27; position: relative;
   }
-  .role-banner a { color: #2563EB; font-weight: 700; text-decoration: none; }
+  .role-banner a { color: #146c43; font-weight: 700; text-decoration: none; }
   .role-banner .dismiss { position: absolute; top: 0.5rem; right: 0.6rem; cursor: pointer; color: #6b7280; font-size: 0.9rem; }
-  .marketplace-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.85rem; background: var(--gray-100, #f3f4f6); padding: 0.25rem; border-radius: var(--radius, 8px); }
+  .marketplace-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.85rem; background: var(--gray-100, #f3f6f4); padding: 0.25rem; border-radius: var(--radius, 8px); }
   .marketplace-tab { flex: 1; text-align: center; padding: 0.5rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer; color: var(--gray-500, #6b7280); border: none; background: none; }
-  .marketplace-tab.active { background: #fff; color: var(--primary, #2563EB); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .marketplace-tab.active { background: #fff; color: var(--primary, #146c43); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
   .mover-filter-row { margin-bottom: 0.75rem; }
   .mover-filter-row select {
-    width: 100%; padding: 0.5rem 0.65rem; border: 1.5px solid var(--gray-200, #e5e7eb);
+    width: 100%; padding: 0.5rem 0.65rem; border: 1.5px solid var(--gray-200, #e6eae8);
     border-radius: var(--radius, 8px); font-size: 0.82rem; background: #fff;
   }
-  .peer-mover-card { background: var(--white, #fff); border: 1px solid var(--gray-200, #e5e7eb); border-radius: var(--radius-lg, 12px); padding: 0.9rem; margin-bottom: 0.7rem; display: flex; gap: 0.7rem; align-items: center; cursor: pointer; transition: all 0.15s ease; }
+  .peer-mover-card { background: var(--white, #fff); border: 1px solid var(--gray-200, #e6eae8); border-radius: var(--radius-lg, 12px); padding: 0.9rem; margin-bottom: 0.7rem; display: flex; gap: 0.7rem; align-items: center; cursor: pointer; transition: all 0.15s ease; }
   .peer-mover-card:hover { border-color: #F59E0B; box-shadow: 0 4px 14px rgba(245,158,11,0.12); }
   .peer-mover-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg,#F59E0B,#D97706); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
 </style>
@@ -82,7 +82,7 @@
             </a>
           </div>
           <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.1rem;margin:0.75rem 0 0.25rem;">{% icon "truck" %} Movers Marketplace</h2>
-          <p style="font-size:0.8rem;color:var(--gray-400,#9ca3af);margin-bottom:0.75rem;">Browse move requests, or see other movers on the map.</p>
+          <p style="font-size:0.8rem;color:var(--gray-400,#9eada6);margin-bottom:0.75rem;">Browse move requests, or see other movers on the map.</p>
 
           <div class="marketplace-tabs">
             <button class="marketplace-tab active" id="tab-requests" onclick="switchTab('requests')">{% icon "package" %} Move Requests</button>
@@ -177,7 +177,7 @@ function locateMe() {
     myLng = pos.coords.longitude;
     map.setView([myLat, myLng], 13);
     L.marker([myLat, myLng], {
-      icon: L.divIcon({ className: '', html: '<div style="background:#2563EB;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>', iconSize: [16, 16] })
+      icon: L.divIcon({ className: '', html: '<div style="background:#146c43;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>', iconSize: [16, 16] })
     }).addTo(map).bindPopup('You are here');
   });
 }

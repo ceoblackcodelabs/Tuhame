@@ -8,7 +8,7 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 
-def generate_qr_code_for_url(url, fill_color="#1E3A8A"):
+def generate_qr_code_for_url(url, fill_color="#0a3d27"):
     """
     Generate a QR code data-URI for an arbitrary absolute URL. Used for the
     owner/mover portfolio "business card" QR codes as well as the tenant

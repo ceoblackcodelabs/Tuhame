@@ -35,14 +35,15 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{% static "assets/images/favicon-32x32.png" %}" />
     <link rel="icon" type="image/png" sizes="16x16" href="{% static "assets/images/favicon-16x16.png" %}" />
     <link rel="shortcut icon" href="{% static "assets/images/favicon.ico" %}" />
-  </head>
+    <style>input[type=radio],input[type=checkbox]{accent-color:#1f8a57}</style>
+</head>
   <body>
     <div class="container-scroller">
       <!-- partial:partials/_sidebar.html -->
       <nav class="sidebar sidebar-offcanvas" id="sidebar">
         <div class="sidebar-brand-wrapper d-none d-lg-flex align-items-center justify-content-center fixed-top">
-          <a class="sidebar-brand brand-logo" href="{% url "dashboard" %}"><img src="{% static "assets/img/logo.png" %}" alt="2Hame" style="max-height:42px;" /></a>
-          <a class="sidebar-brand brand-logo-mini" href="{% url "dashboard" %}"><img src="{% static "assets/img/logo.png" %}" alt="2Hame" /></a>
+          <a class="sidebar-brand brand-logo" href="{% url "dashboard" %}"><img src="{% static "assets/img/logo-dark-nav.webp" %}" alt="2Hame" style="max-height:42px;" /></a>
+          <a class="sidebar-brand brand-logo-mini" href="{% url "dashboard" %}"><img src="{% static "assets/img/logo-dark-nav.webp" %}" alt="2Hame" /></a>
         </div>
         <ul class="nav">
           {% with profile=request.user.profile %}
@@ -214,7 +215,7 @@
         <!-- partial:partials/_navbar.html -->
         <nav class="navbar p-0 fixed-top d-flex flex-row">
           <div class="navbar-brand-wrapper d-flex d-lg-none align-items-center justify-content-center">
-            <a class="navbar-brand brand-logo-mini" href="{% url "dashboard" %}"><img src="{% static "assets/img/logo.png" %}" alt="2Hame" /></a>
+            <a class="navbar-brand brand-logo-mini" href="{% url "dashboard" %}"><img src="{% static "assets/img/logo-dark-nav.webp" %}" alt="2Hame" /></a>
           </div>
           <div class="navbar-menu-wrapper flex-grow d-flex align-items-stretch">
             <button class="navbar-toggler navbar-toggler align-self-center" type="button" data-toggle="minimize">
@@ -338,16 +339,16 @@
         success: { bg: '#22C55E', icon: '&#9989;' },
         error:   { bg: '#EF4444', icon: '&#10060;' },
         warning: { bg: '#F59E0B', icon: '&#9888;&#65039;' },
-        info:    { bg: '#2563EB', icon: '&#8505;&#65039;' },
+        info:    { bg: '#146c43', icon: '&#8505;&#65039;' },
         debug:   { bg: '#6B7280', icon: '&#128295;' }
       };
       queue.querySelectorAll('.toast-item').forEach(function (item, i) {
         var cfg = config[item.dataset.type] || config.info;
         var toast = document.createElement('div');
-        toast.style.cssText = 'pointer-events:auto;background:#fff;border-left:4px solid ' + cfg.bg + ';border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.18);padding:0.85rem 1rem;display:flex;align-items:flex-start;gap:0.6rem;font-family:"Poppins",sans-serif;font-size:0.88rem;color:#1f2937;opacity:0;transform:translateX(30px);transition:all 0.3s ease;';
+        toast.style.cssText = 'pointer-events:auto;background:#fff;border-left:4px solid ' + cfg.bg + ';border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.18);padding:0.85rem 1rem;display:flex;align-items:flex-start;gap:0.6rem;font-family:"Poppins",sans-serif;font-size:0.88rem;color:#1b3b2b;opacity:0;transform:translateX(30px);transition:all 0.3s ease;';
         toast.innerHTML = '<span style="font-size:1.05rem;flex-shrink:0;">' + cfg.icon + '</span>' +
           '<span style="flex:1;line-height:1.4;"></span>' +
-          '<span style="cursor:pointer;color:#9ca3af;font-size:1rem;line-height:1;">&times;</span>';
+          '<span style="cursor:pointer;color:#9eada6;font-size:1rem;line-height:1;">&times;</span>';
         toast.querySelector('span:nth-child(2)').textContent = item.textContent;
         toast.querySelector('span:last-child').addEventListener('click', function () { toast.remove(); });
         container.appendChild(toast);

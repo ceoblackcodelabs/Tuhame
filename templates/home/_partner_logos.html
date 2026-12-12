@@ -1,5 +1,5 @@
 {% for partner in partners %}
-<div class="partner-logo-card" style="--partner-color:#2563EB;">
+<div class="partner-logo-card" style="--partner-color:#146c43;">
   {% if partner.link %}<a href="{{ partner.link }}" target="_blank" rel="noopener noreferrer" class="partner-logo-link" title="Visit {{ partner.name }}">{% endif %}
     {% if partner.logo %}
       <img class="partner-logo-img" src="{{ partner.logo.url }}" alt="{{ partner.name }}" loading="lazy" />

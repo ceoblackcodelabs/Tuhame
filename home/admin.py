@@ -98,7 +98,7 @@ class ViewingScheduleAdmin(admin.ModelAdmin):
             'confirmed': '#10b981',    # Green
             'completed': '#6b7280',    # Gray
             'cancelled': '#ef4444',    # Red
-            'no_show': '#8b5cf6',      # Purple
+            'no_show': '#2cb06e',      # Purple
         }
         color = colors.get(obj.status, '#6b7280')
         status_display = obj.get_status_display()
@@ -167,7 +167,7 @@ class ViewingScheduleAdmin(admin.ModelAdmin):
                 'confirmed': '#10b981',
                 'completed': '#6b7280',
                 'cancelled': '#ef4444',
-                'no_show': '#8b5cf6',
+                'no_show': '#2cb06e',
             }
             color = colors.get(obj.status, '#6b7280')
             return format_html(
@@ -334,7 +334,7 @@ class PartnerAdmin(admin.ModelAdmin):
     def logo_preview(self, obj):
         if obj.logo:
             return format_html('<img src="{}" style="height:32px;width:auto;border-radius:4px;" />', obj.logo.url)
-        return format_html('<span style="color:#9CA3AF;">No logo — placeholder shown</span>')
+        return format_html('<span style="color:#9eada6;">No logo — placeholder shown</span>')
     logo_preview.short_description = 'Logo'
 
 
@@ -357,10 +357,10 @@ class HeroSlideAdmin(admin.ModelAdmin):
             thumb = obj.video_poster.url if obj.video_poster else None
             if thumb:
                 return format_html('<img src="{}" style="height:32px;width:56px;object-fit:cover;border-radius:4px;" />', thumb)
-            return format_html('<span style="color:#9CA3AF;">🎬 video</span>')
+            return format_html('<span style="color:#9eada6;">🎬 video</span>')
         if obj.image:
             return format_html('<img src="{}" style="height:32px;width:56px;object-fit:cover;border-radius:4px;" />', obj.image.url)
-        return format_html('<span style="color:#9CA3AF;">No media set</span>')
+        return format_html('<span style="color:#9eada6;">No media set</span>')
     preview.short_description = 'Preview'
 
 

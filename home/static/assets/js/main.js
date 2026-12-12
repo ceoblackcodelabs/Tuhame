@@ -268,7 +268,7 @@ function generateQR(canvas, text) {
   // Simple visual QR pattern (decorative)
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#0a2117';
 
   const modules = 21;
   const cellSize = size / modules;
@@ -294,7 +294,7 @@ function generateQR(canvas, text) {
         const localRow = row < 7 ? row : row - (modules - 7);
         const localCol = col < 7 ? col : col - (modules - 7);
         if (row >= modules - 7 && col >= modules - 7) continue;
-        ctx.fillStyle = inFinder(localRow, localCol) ? '#0F172A' : '#fff';
+        ctx.fillStyle = inFinder(localRow, localCol) ? '#0a2117' : '#fff';
         ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
       } else {
         if (rng(hash + row * modules + col) > 0.5) {
