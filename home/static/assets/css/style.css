@@ -10,8 +10,8 @@
   --primary-dark: #0f5132;
   --primary-light: #1f8a57;
   --secondary: #0a2117;
-  --accent: #2f9e63;
-  --accent-dark: #146c43;
+  --accent: #d9a21b;
+  --accent-dark: #8a6300;
   --light-bg: #f8fcfa;
   --white: #FFFFFF;
   --gray-50: #f9fbfa;
@@ -5183,3 +5183,88 @@ i.ph-due { background: #ef4444; }
 @keyframes lead-draw { to { stroke-dashoffset: 0; } }
 @media (max-width: 420px) { .lead-options { grid-template-columns: 1fr; } .lead-card { padding: 1.4rem 1.1rem 1.1rem; } }
 @media (prefers-reduced-motion: reduce) { .lead-dialog[open], .lead-step, .lead-more-body, .lead-check circle, .lead-check path { animation: none; stroke-dashoffset: 0; } }
+
+
+/* ═══ Two-colour theme: jungle green + dark yellow ═══ */
+:root { --gold: #d9a21b; --gold-hover: #bf8d11; --gold-text: #8a6300; --jungle: #0f5132; --jungle-deep: #0a2117; }
+
+/* header: green everywhere except while it floats over a dark hero */
+.navbar:not(.over-hero), .navbar.scrolled, .navbar.solid { background: var(--jungle) !important; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.navbar .nav-link { color: rgba(255,255,255,0.92) !important; background: transparent !important; }
+.navbar .nav-link:hover, .navbar .nav-link.active { color: var(--gold) !important; }
+.navbar .dark-toggle, .navbar .profile-icon-btn, .navbar .profile-icon-fallback { color: #fff !important; }
+.navbar .profile-icon-btn { background: rgba(255,255,255,0.1) !important; border-color: var(--gold) !important; }
+.navbar .hamburger span { background: #fff !important; }
+.navbar .theme-logo-light, .mobile-menu .theme-logo-light { display: none !important; }
+.navbar .theme-logo-dark, .mobile-menu .theme-logo-dark { display: inline-block !important; }
+.mobile-menu, [data-theme="dark"] .mobile-menu { background: var(--jungle-deep) !important; }
+.mobile-menu a, .mobile-menu .dark-toggle { color: #fff !important; }
+.mobile-menu a:hover, .mobile-menu > div:first-child { color: var(--gold) !important; }
+.mobile-menu .btn-primary { color: var(--jungle-deep) !important; }
+
+/* main calls to action */
+.hero2-btn-solid, .hero2-search-go, .btn-primary.btn-lg, .footer-newsletter-form .btn,
+.mobile-actions .btn-primary { background: var(--gold) !important; border-color: var(--gold) !important; color: var(--jungle-deep) !important; }
+.hero2-btn-solid:hover, .hero2-search-go:hover, .btn-primary.btn-lg:hover, .footer-newsletter-form .btn:hover { background: var(--gold-hover) !important; border-color: var(--gold-hover) !important; }
+
+/* labels, numbers and markers */
+.hero2-eyebrow { color: var(--gold); }
+.hero2-eyebrow::before { background: var(--gold) !important; }
+.hero2-title em, .svc-h2 em { color: var(--gold); }
+.section-title::after { content: ""; display: block; width: 56px; height: 4px; border-radius: 4px; background: var(--gold); margin: 0.7rem auto 0; }
+.section-title[style*="left"]::after { margin-left: 0; }
+.badge-primary { background: rgba(217,162,27,0.16); color: var(--gold-text) !important; }
+.step2-n, .svc-points li i { background: var(--gold); color: var(--jungle-deep); }
+.about-stat-num { color: var(--gold-text) !important; }
+.pms-card, .step2, .about-stat-card { border-top: 3px solid var(--gold); }
+.features-bg .feature-icon { background: rgba(217,162,27,0.18); color: var(--gold); }
+.features-bg .feature-card:hover, .svc-tile:hover, .category-card:hover { border-color: var(--gold); }
+.testimonial-quote-icon, .about-highlight-icon { color: var(--gold-text); }
+.about-highlight-icon { background: rgba(217,162,27,0.14); }
+.property-badge.featured { color: var(--jungle-deep); }
+.amenity-item.available { color: var(--primary); }
+.bill-status.paid, .badge-accent { color: #146c43; background: rgba(20,108,67,0.12); }
+.faq2 summary::marker { color: var(--gold); }
+[data-theme="dark"] .badge-primary, [data-theme="dark"] .about-stat-num { color: var(--gold) !important; }
+
+/* footer */
+.footer, [data-theme="dark"] .footer { background: var(--jungle-deep); border-top: 4px solid var(--gold); }
+.footer .footer-heading, .footer .footer-tagline { color: var(--gold); }
+.footer .footer-links a:hover, .footer-bottom a:hover, .footer-social a:hover { color: var(--gold) !important; }
+
+/* ═══ Light mode: the heroes and the services block turn light too ═══ */
+:root:not([data-theme="dark"]) .hero2 { color: var(--jungle-deep); background:
+  radial-gradient(60% 55% at 78% 40%, rgba(31,138,87,0.16), transparent 70%),
+  radial-gradient(40% 40% at 8% 0%, rgba(217,162,27,0.18), transparent 70%), #f4f9f5; }
+:root:not([data-theme="dark"]) .hero2::before { background-image: linear-gradient(rgba(15,81,50,0.07) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(15,81,50,0.07) 1px, transparent 1px); }
+:root:not([data-theme="dark"]) .hero2::after { background: linear-gradient(to bottom, transparent, #f4f9f5); }
+:root:not([data-theme="dark"]) .services-hero { background: #f4f9f5; color: var(--jungle-deep); }
+:root:not([data-theme="dark"]) .svc-section { color: var(--jungle-deep); background:
+  radial-gradient(50% 60% at 100% 0%, rgba(31,138,87,0.12), transparent 70%),
+  radial-gradient(40% 50% at 0% 100%, rgba(217,162,27,0.14), transparent 70%), #fff !important; }
+:root:not([data-theme="dark"]) .services-hero h1, :root:not([data-theme="dark"]) .svc-h2, :root:not([data-theme="dark"]) .svc-points b, :root:not([data-theme="dark"]) .svc-tile, :root:not([data-theme="dark"]) .svc-tile-txt b { color: var(--jungle-deep); }
+:root:not([data-theme="dark"]) .hero2-sub, :root:not([data-theme="dark"]) .services-hero p, :root:not([data-theme="dark"]) .svc-lede, :root:not([data-theme="dark"]) .svc-points span, :root:not([data-theme="dark"]) .svc-tile-txt small { color: #46594e; }
+:root:not([data-theme="dark"]) .hero2-eyebrow { color: var(--gold-text); }
+:root:not([data-theme="dark"]) .hero2-title em, :root:not([data-theme="dark"]) .svc-h2 em { color: #b07f0a; }
+:root:not([data-theme="dark"]) .hero2-search { background: #fff; border-color: #cfe0d5; box-shadow: 0 14px 34px -22px rgba(10,33,23,0.45); }
+:root:not([data-theme="dark"]) .hero2-search-icon { color: var(--jungle); }
+:root:not([data-theme="dark"]) .hero2-search-text small { color: #6b7d72; }
+:root:not([data-theme="dark"]) .hero2-search-text input, :root:not([data-theme="dark"]) .services-search input { color: var(--jungle-deep); }
+:root:not([data-theme="dark"]) .hero2-search-text input::placeholder, :root:not([data-theme="dark"]) .services-search input::placeholder { color: #6b7d72; }
+:root:not([data-theme="dark"]) .services-search input { background: #fff; border-color: #cfe0d5; }
+:root:not([data-theme="dark"]) .hero2-btn-ghost { background: #fff; color: var(--jungle-deep); border-color: #cfe0d5; }
+:root:not([data-theme="dark"]) .hero2-btn-ghost:hover { background: #eaf4ee; border-color: var(--jungle); }
+:root:not([data-theme="dark"]) .svc-tile { background: #fff; border-color: #dbe7df; }
+:root:not([data-theme="dark"]) .svc-tile:hover { background: #fbfdfb; }
+:root:not([data-theme="dark"]) .svc-offer { color: var(--jungle); }
+
+/* header over a light hero: dark text and the regular logo */
+:root:not([data-theme="dark"]) .navbar.over-hero.transparent .nav-link { color: var(--jungle-deep) !important; }
+:root:not([data-theme="dark"]) .navbar.over-hero.transparent .nav-link:hover, :root:not([data-theme="dark"]) .navbar.over-hero.transparent .nav-link.active { color: var(--gold-text) !important; }
+:root:not([data-theme="dark"]) .navbar.over-hero.transparent .dark-toggle, :root:not([data-theme="dark"]) .navbar.over-hero.transparent .profile-icon-btn, :root:not([data-theme="dark"]) .navbar.over-hero.transparent .profile-icon-fallback { color: var(--jungle-deep) !important; }
+:root:not([data-theme="dark"]) .navbar.over-hero.transparent .profile-icon-btn { background: #fff !important; }
+:root:not([data-theme="dark"]) .navbar.over-hero.transparent .hamburger span { background: var(--jungle-deep) !important; }
+:root:not([data-theme="dark"]) .navbar.over-hero.transparent .theme-logo-light { display: inline-block !important; }
+:root:not([data-theme="dark"]) .navbar.over-hero.transparent .theme-logo-dark { display: none !important; }
+:root:not([data-theme="dark"]) .hero2-title { color: var(--jungle-deep); }

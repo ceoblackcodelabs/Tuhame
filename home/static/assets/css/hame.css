@@ -1,7 +1,7 @@
 /* 2Hame design system. All classes are prefixed x- so they never collide with
    the older rules in style.css; the variables below restyle those older pages. */
 :root{
-  --navy:#0a2117;--deep:#061c13;--teal:#146c43;--teal-d:#0f5132;--orange:#d7b46a;--orange-d:#8a6b1f;
+  --navy:#0a2117;--deep:#061c13;--teal:#146c43;--teal-d:#0f5132;--orange:#d9a21b;--orange-d:#8a6300;
   --x-ink:#0a2117;--x-muted:#688576;--x-line:#e4efea;--x-paper:#fff;--x-soft:#f6faf8;--x-head:#0a2117;
   --x-r:14px;--x-shadow:0 10px 30px -18px rgba(6,28,19,.35);--x-shadow-lg:0 28px 50px -28px rgba(6,28,19,.5);
   --x-serif:'Plus Jakarta Sans',Inter,sans-serif;--x-ease:cubic-bezier(.22,.8,.24,1);
@@ -227,7 +227,7 @@ body.x-explorer .x-footer{display:none}
 .x-footer{background:var(--deep);color:#c6ddd2;padding-top:56px;font-size:.9rem}
 .x-footer a{color:#c6ddd2;text-decoration:none}.x-footer a:hover{color:var(--orange)}
 .x-footer h4{color:#fff;font:700 .74rem var(--font-body);letter-spacing:.18em;text-transform:uppercase;margin:0 0 14px}
-.x-cta{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:30px 34px;margin-bottom:48px;border-radius:var(--x-r);border:1px solid rgba(215,180,106,.45);background:rgba(255,255,255,.05)}
+.x-cta{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:30px 34px;margin-bottom:48px;border-radius:var(--x-r);border:1px solid rgba(217,162,27,.45);background:rgba(255,255,255,.05)}
 .x-cta h2{font-family:var(--x-serif);color:#fff;margin:0 0 6px;font-size:1.6rem}
 .x-cta p{margin:0}.x-cta .x-btn-orange,.x-cta .x-btn-orange:hover{color:#1d1604}.x-cta .x-btn-ghost,.x-cta .x-btn-ghost{color:#fff}.x-cta .x-btn-ghost:hover{color:var(--deep)}
 .x-fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.4fr;gap:34px;padding-bottom:40px}
@@ -304,8 +304,20 @@ body.x-explorer .x-footer{display:none}
 @media (prefers-reduced-motion:reduce){.x-slide.on img{animation:none}.x-btn:hover,.x-card:hover,.x-persona:hover{transform:none}}
 
 /* gold highlight in the dark hero headlines */
-.hero2-title em,.svc-h2 em{color:#d7b46a}
-[data-theme="dark"] .x-eyebrow{color:#d7b46a}
+.hero2-title em,.svc-h2 em{color:#d9a21b}
+[data-theme="dark"] .x-eyebrow{color:#d9a21b}
 .navbar:not(.over-hero) .profile-icon-btn{color:var(--primary);border-color:var(--x-line);background:var(--x-soft)}
 input[type=radio],input[type=checkbox]{accent-color:#1f8a57}
 .navbar:not(.over-hero) .profile-icon-fallback{color:var(--primary)}
+
+/* two-colour theme on the listing and profile pages */
+.x-head .x-title::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:#d9a21b;margin:12px auto 0}
+.x-head.left .x-title::after{margin-left:0}
+.x-pin{border-color:#d9a21b}
+.x-modes a.on em{color:#d9a21b;opacity:1}
+.x-header,[data-theme="dark"] .x-header{background:#0f5132;border-bottom-color:rgba(255,255,255,.12)}
+.x-header .x-nav a,.x-header>.x-wrap>a,.x-header .x-btn-line{color:#fff!important}
+.x-header .x-nav a:hover{color:#d9a21b!important;background:transparent}
+.x-header .x-avatar{background:#d9a21b;color:#0a2117}
+.x-footer{border-top:4px solid #d9a21b}
+.x-footer h4{color:#d9a21b}
