@@ -45,7 +45,7 @@ def toggle_save_property(request):
         property_id = data.get('property_id')
         action = data.get('action', 'toggle')
 
-        if not property_id:
+        if not str(property_id or '').isdigit():
             return JsonResponse({
                 'success': False,
                 'error': 'Property ID is required'
@@ -192,7 +192,7 @@ def check_saved_status(request):
     """
     property_id = request.GET.get('property_id')
 
-    if not property_id:
+    if not (property_id or '').isdigit():
         return JsonResponse({
             'success': False,
             'error': 'Property ID is required'

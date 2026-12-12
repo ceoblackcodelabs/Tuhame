@@ -249,6 +249,12 @@ class AccessControlTests(TestCase):
             validate_property_image(evil)
         validate_property_image(photo())
 
+    def test_bad_property_id_is_refused_not_a_crash(self):
+        self.client.force_login(self.tenant)
+        self.assertEqual(self.client.get('/api/check-saved/?property_id=prop-61').status_code, 400)
+        r = self.client.post('/api/save-property/', '{"property_id": "fav-1"}', content_type='application/json')
+        self.assertEqual(r.status_code, 400)
+
     def test_private_pages_are_not_indexed(self):
         self.assertIn('noindex', self.client.get('/my-home/')['X-Robots-Tag'])
         self.assertNotIn('X-Robots-Tag', self.client.get('/'))

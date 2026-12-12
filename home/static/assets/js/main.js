@@ -551,53 +551,6 @@ function getCookie(name) {
     return cookieValue;
 }
 
-// Check saved status on page load
-function checkSavedStatus() {
-    const authInput = document.getElementById('user-auth-status');
-    const isAuthenticated = authInput ? authInput.value === 'true' : false;
-
-    if (!isAuthenticated) return;
-
-    const saveButtons = document.querySelectorAll('.property-save');
-    const propertyIds = [];
-    saveButtons.forEach(btn => {
-        const id = btn.dataset.id;
-        if (id) propertyIds.push(id);
-    });
-
-    if (propertyIds.length === 0) return;
-
-    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
-                      document.querySelector('input[name="csrfmiddlewaretoken"]')?.value ||
-                      getCookie('csrftoken');
-
-    propertyIds.forEach(id => {
-        fetch(`/api/check-saved/?property_id=${id}`, {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRFToken': csrftoken || ''
-            },
-            credentials: 'same-origin'
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success && data.saved) {
-                const btn = document.querySelector(`.property-save[data-id="${id}"]`);
-                if (btn) {
-                    btn.classList.add('saved');
-                    btn.textContent = '❤️';
-                }
-            }
-        })
-        .catch(error => console.error('Error checking saved status:', error));
-    });
-}
-
-// Run saved status check on DOM ready
-document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(checkSavedStatus, 500);
-});
-
 document.addEventListener('DOMContentLoaded', function () {
   const toggle = document.getElementById('profile-dropdown-toggle');
   const menu = document.getElementById('profile-dropdown-menu');
