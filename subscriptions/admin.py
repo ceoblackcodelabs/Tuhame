@@ -26,10 +26,10 @@ class AdminOwnerSubscription(admin.ModelAdmin):
 
 @admin.register(SubscriptionPayment)
 class AdminSubscriptionPayment(admin.ModelAdmin):
-    list_display = ('user', 'plan', 'amount', 'phone_number', 'status', 'mpesa_receipt_number', 'created_at')
+    list_display = ('user', 'plan', 'offer', 'amount', 'phone_number', 'status', 'mpesa_receipt_number', 'created_at')
     list_filter = ('status', 'plan')
     search_fields = ('user__username', 'user__email', 'phone_number', 'checkout_request_id', 'mpesa_receipt_number')
     readonly_fields = (
-        'user', 'plan', 'checkout_request_id', 'merchant_request_id', 'mpesa_receipt_number',
+        'user', 'plan', 'offer', 'status', 'checkout_request_id', 'merchant_request_id', 'mpesa_receipt_number',
         'amount', 'phone_number', 'result_code', 'result_desc', 'created_at', 'completed_at', 'callback_payload',
     )

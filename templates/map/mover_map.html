@@ -132,6 +132,8 @@
 
 <script src="{% static "assets/vendor/leaflet/leaflet.js" %}"></script>
 <script>
+const esc = v => { const d = document.createElement('div'); d.textContent = v == null ? '' : v; return d.innerHTML.replace(/"/g, '&quot;'); };
+
 function getCsrfToken() {
   const match = document.cookie.match(/csrftoken=([^;]+)/);
   return match ? match[1] : '';
@@ -183,7 +185,7 @@ function locateMe() {
 }
 
 function pinHtml(req) {
-  return `<div style="background:#EF4444;color:#fff;padding:6px 10px;border-radius:16px 16px 16px 4px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(239,68,68,0.4);border:2px solid #fff;">📦 ${req.moving_from.slice(0, 22)}</div>`;
+  return `<div style="background:#EF4444;color:#fff;padding:6px 10px;border-radius:16px 16px 16px 4px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(239,68,68,0.4);border:2px solid #fff;">📦 ${esc(req.moving_from.slice(0, 22))}</div>`;
 }
 
 function renderMarkers() {
@@ -209,15 +211,15 @@ function renderList() {
 
   wrap.innerHTML = requestsData.map(req => `
     <div class="mover-card" id="card-${req.id}" onclick="focusRequest(${req.id})">
-      <div class="route-line"><span class="route-dot from"></span> ${req.moving_from}</div>
-      <div class="route-line"><span class="route-dot to"></span> ${req.moving_to || 'Not specified'}</div>
+      <div class="route-line"><span class="route-dot from"></span> ${esc(req.moving_from)}</div>
+      <div class="route-line"><span class="route-dot to"></span> ${esc(req.moving_to || 'Not specified')}</div>
       <div class="meta-row">
         <span class="meta-pill">📅 ${req.move_date}</span>
         <span class="meta-pill">🕐 ${req.move_time}</span>
         <span class="meta-pill">👷 ${req.movers_count} mover(s)</span>
         <span class="meta-pill">⏱ ~${req.estimated_hours}h</span>
       </div>
-      ${req.items ? `<div style="font-size:0.78rem;color:var(--gray-400);margin-bottom:0.5rem;">📦 ${req.items}</div>` : ''}
+      ${req.items ? `<div style="font-size:0.78rem;color:var(--gray-400);margin-bottom:0.5rem;">📦 ${esc(req.items)}</div>` : ''}
       ${req.already_committed
         ? '<div class="committed-badge">✅ You\'ve committed to this move</div>'
         : `<div class="commit-panel" id="commit-${req.id}">
@@ -354,8 +356,8 @@ function renderMoverMarkers() {
     marker.bindPopup(`
       <div class="mover-popup-card">
         <div class="mp-header">
-          <div class="mp-name">🚚 ${m.name}</div>
-          <div class="mp-vehicle">${m.vehicle}${m.label ? ' · ' + m.label : ''}</div>
+          <div class="mp-name">🚚 ${esc(m.name)}</div>
+          <div class="mp-vehicle">${esc(m.vehicle)}${m.label ? ' · ' + esc(m.label) : ''}</div>
         </div>
         <div class="mp-body">
           <div class="mp-stats">
@@ -382,10 +384,10 @@ function renderMoversList() {
 
   wrap.innerHTML = moversData.map(m => `
     <div class="peer-mover-card" id="peer-card-${m.username}" onclick="window.location.href='/movers/${m.username}/'">
-      <div class="peer-mover-avatar">${m.name.charAt(0).toUpperCase()}</div>
+      <div class="peer-mover-avatar">${esc(m.name.charAt(0).toUpperCase())}</div>
       <div style="flex:1;min-width:0;">
-        <div style="font-weight:700;font-size:0.85rem;">${m.name}</div>
-        <div style="font-size:0.75rem;color:var(--gray-400);">${m.vehicle} · ${m.trust_score ? '⭐ ' + m.trust_score + '/100' : '🆕 New'}</div>
+        <div style="font-weight:700;font-size:0.85rem;">${esc(m.name)}</div>
+        <div style="font-size:0.75rem;color:var(--gray-400);">${esc(m.vehicle)} · ${m.trust_score ? '⭐ ' + m.trust_score + '/100' : '🆕 New'}</div>
       </div>
       <div style="color:var(--primary);font-size:0.78rem;font-weight:700;">View →</div>
     </div>

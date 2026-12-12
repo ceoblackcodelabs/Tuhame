@@ -104,76 +104,7 @@
           </div>
         </div>
 
-        <!-- Stats -->
-        <div style="margin-top:2rem;display:flex;gap:2rem;">
-          <div style="text-align:center;color:#fff;">
-            <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;">12,500+</div>
-            <div style="font-size:0.75rem;opacity:0.65;">Properties</div>
-          </div>
-          <div style="text-align:center;color:#fff;">
-            <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;">8,200+</div>
-            <div style="font-size:0.75rem;opacity:0.65;">Happy Tenants</div>
-          </div>
-          <div style="text-align:center;color:#fff;">
-            <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;">Free</div>
-            <div style="font-size:0.75rem;opacity:0.65;">Always</div>
-          </div>
-        </div>
 
-        <!-- Infinitely scrolling testimonials -->
-        <div class="auth-testimonial-viewport">
-          <div class="auth-testimonial-track">
-            <div class="auth-testimonial-card">
-              <div class="t-head">
-                <div class="t-avatar">W</div>
-                <div><div class="t-name">Wanjiru Njoroge</div><div class="t-role">Found her Kilimani home</div></div>
-              </div>
-              <p>"2Hame made moving so much easier. I found my apartment in 3 days, everything was transparent!"</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card">
-              <div class="t-head">
-                <div class="t-avatar">O</div>
-                <div><div class="t-name">Otieno Mwangi</div><div class="t-role">Landlord, Westlands</div></div>
-              </div>
-              <p>"Listing my property and talking directly to tenants saved me so much time vs the usual agent back-and-forth."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card">
-              <div class="t-head">
-                <div class="t-avatar">A</div>
-                <div><div class="t-name">Amina Hassan</div><div class="t-role">New tenant, Lavington</div></div>
-              </div>
-              <p>"The interactive map showed me schools and matatu stops nearby before I even booked a viewing."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <!-- duplicated for seamless infinite loop -->
-            <div class="auth-testimonial-card" aria-hidden="true">
-              <div class="t-head">
-                <div class="t-avatar">W</div>
-                <div><div class="t-name">Wanjiru Njoroge</div><div class="t-role">Found her Kilimani home</div></div>
-              </div>
-              <p>"2Hame made moving so much easier. I found my apartment in 3 days, everything was transparent!"</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card" aria-hidden="true">
-              <div class="t-head">
-                <div class="t-avatar">O</div>
-                <div><div class="t-name">Otieno Mwangi</div><div class="t-role">Landlord, Westlands</div></div>
-              </div>
-              <p>"Listing my property and talking directly to tenants saved me so much time vs the usual agent back-and-forth."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card" aria-hidden="true">
-              <div class="t-head">
-                <div class="t-avatar">A</div>
-                <div><div class="t-name">Amina Hassan</div><div class="t-role">New tenant, Lavington</div></div>
-              </div>
-              <p>"The interactive map showed me schools and matatu stops nearby before I even booked a viewing."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -213,6 +144,7 @@
       {% comment %} <div class="auth-divider"><span>or register with email</span></div> {% endcomment %}
 
       <form id="register-form" method="post" action="{% url 'register' %}" style="margin-top:1.25rem;">
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {% csrf_token %}
 {% form_guard %}
 
@@ -401,7 +333,7 @@
       </form>
 
       <div class="auth-link">
-        Already have an account? <a href="{% url 'login' %}">Sign in →</a>
+        Already have an account? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in →</a>
       </div>
 
       <div style="margin-top:1.5rem;text-align:center;">

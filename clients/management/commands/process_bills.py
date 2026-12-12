@@ -19,9 +19,14 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from django.urls import reverse
+
+from Tuhame.emails import send_notice
 from clients.models import Bill
 
 MONTHS = {'monthly': 1, 'quarterly': 3, 'yearly': 12}
+NOTICE_DAYS = 7    # next bill appears this long before it is due
+REMIND_DAYS = 3    # one reminder this close to the due date
 
 
 def add_periods(start, interval, k):
@@ -39,8 +44,9 @@ class Command(BaseCommand):
     help = 'Generate due recurring bills (including missed periods) and mark late bills overdue.'
 
     def handle(self, *args, **options):
-        today = timezone.now().date()
+        today = timezone.localdate()
         created = 0
+        horizon = today + timedelta(days=NOTICE_DAYS)
 
         recurring = Bill.objects.filter(is_recurring=True, is_active=True, recurrence_interval__in=list(MONTHS) + ['weekly'])
         for bill in recurring.select_related('property', 'user__profile'):
@@ -51,7 +57,7 @@ class Command(BaseCommand):
 
             with transaction.atomic():
                 newest, k = bill, 1
-                while (due := add_periods(bill.due_date, bill.recurrence_interval, k)) <= today:
+                while (due := add_periods(bill.due_date, bill.recurrence_interval, k)) <= horizon:
                     newest, was_created = Bill.objects.get_or_create(
                         property=bill.property, user=bill.user, bill_type=bill.bill_type, due_date=due,
                         defaults={
@@ -69,8 +75,30 @@ class Command(BaseCommand):
                     Bill.objects.filter(pk=newest.pk).update(is_recurring=True)
                     Bill.objects.filter(pk=bill.pk).update(is_recurring=False)
 
+        late = list(Bill.objects.filter(status='pending', due_date__lt=today, is_active=True)
+                    .select_related('user', 'property'))
         overdue = Bill.objects.filter(status='pending', due_date__lt=today).update(status='overdue')
+        for bill in late:
+            self.tell(bill, 'Payment overdue', f'was due on {bill.due_date:%d %b %Y} and is not yet paid.')
+
+        soon = Bill.objects.filter(
+            status='pending', is_active=True, reminded_on__isnull=True,
+            due_date__gte=today, due_date__lte=today + timedelta(days=REMIND_DAYS),
+        ).select_related('user', 'property')
+        reminded = 0
+        for bill in soon:
+            self.tell(bill, 'Payment due soon', f'is due on {bill.due_date:%d %b %Y}.')
+            Bill.objects.filter(pk=bill.pk).update(reminded_on=today)
+            reminded += 1
 
         self.stdout.write(self.style.SUCCESS(
-            f'{created} recurring bill(s) created, {overdue} bill(s) marked overdue.'
+            f'{created} recurring bill(s) created, {overdue} bill(s) marked overdue, {reminded} reminder(s).'
         ))
+
+    def tell(self, bill, subject, ending):
+        if bill.user and bill.user.email and bill.user_id != bill.property.owner_id:
+            send_notice(
+                bill.user.email, subject,
+                [f'"{bill.description}" (KES {bill.amount:,.0f}) {ending}'],
+                url=reverse('my_home'), button='View and pay',
+            )

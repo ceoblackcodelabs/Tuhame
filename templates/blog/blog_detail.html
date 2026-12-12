@@ -97,7 +97,7 @@
 {
   "@context": "https://schema.org",
   "@type": "Person",
-  "@id": "{{ site_url }}{% if post.author %}{% url 'public_profile' username=post.author.username %}{% else %}/author/team{% endif %}#person",
+  "@id": "{{ site_url }}/blog/#author-{{ post.author_id|default:'team' }}",
   "name": "{{ post.author.get_full_name|default:post.author.username|default:'2Hame Team' }}",
   {% if post.author.get_full_name %}
   "givenName": "{{ post.author.first_name }}",

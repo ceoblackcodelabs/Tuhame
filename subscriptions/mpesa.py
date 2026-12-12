@@ -26,7 +26,10 @@ from datetime import datetime
 import requests
 from decouple import config
 from requests.auth import HTTPBasicAuth
+from django.core.cache import cache
+from django.db import transaction
 from django.urls import reverse
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 logger = logging.getLogger('mpesa')
 
@@ -80,7 +83,17 @@ def get_access_token():
         return None
 
 
-def build_callback_url():
+def callback_token(payment_id):
+    """Secret part of one payment's callback URL. Only Safaricom is told it
+    (over TLS, inside the STK request), so nobody else can post a result."""
+    return salted_hmac('tuhame.mpesa.callback', str(payment_id), algorithm='sha256').hexdigest()[:40]
+
+
+def valid_callback_token(payment_id, token):
+    return constant_time_compare(callback_token(payment_id), token)
+
+
+def build_callback_url(payment):
     """Returns (callback_url, error_message). error_message is None on
     success. Centralised so both the push and any future re-validation
     (e.g. an admin 'test my callback URL' button) use the exact same
@@ -89,7 +102,8 @@ def build_callback_url():
     if not site_url:
         return None, "SITE_URL not configured - needed to build the M-Pesa callback URL"
 
-    callback_url = f"{site_url.rstrip('/')}{reverse('subscriptions:subscription_callback')}"
+    path = reverse('subscriptions:subscription_callback', args=[payment.pk, callback_token(payment.pk)])
+    callback_url = f"{site_url.rstrip('/')}{path}"
     if not callback_url.startswith('https://'):
         # Safaricom rejects this outright with "Invalid CallBackURL" - fail
         # fast locally with a message that actually says why, instead of
@@ -122,12 +136,12 @@ def initiate_subscription_stk_push(payment):
             payment.mark_failed(None, "M-Pesa credentials not configured")
             return False
 
-        callback_url, err = build_callback_url()
+        callback_url, err = build_callback_url(payment)
         if err:
             logger.error("payment=%s: %s", payment.id, err)
             payment.mark_failed(None, err)
             return False
-        logger.info("payment=%s: callback URL resolved to %s", payment.id, callback_url)
+        logger.info("payment=%s: callback URL resolved for %s", payment.id, config('SITE_URL', default=''))
 
         access_token = get_access_token()
         if not access_token:
@@ -155,7 +169,7 @@ def initiate_subscription_stk_push(payment):
             "PhoneNumber": payment.phone_number,
             "CallBackURL": callback_url,
             "AccountReference": f"SUB{payment.id}",
-            "TransactionDesc": f"{payment.plan.name} subscription"[:100],
+            "TransactionDesc": payment.item_name[:100],
         }
 
         response = requests.post(url, json=payload, headers=headers, timeout=30)
@@ -207,125 +221,152 @@ def initiate_subscription_stk_push(payment):
 
 
 # ---------------------------------------------------------------------------
-# Result interpretation - shared by the Safaricom callback (views.py) and
-# the query-based reconciliation below, so the two can never disagree
-# about what a given ResultCode means.
+# Result interpretation.
+#
+# The rule that stops anyone faking a payment: money is only accepted after
+# Safaricom itself confirms it when WE ask (STK query). A callback is just the
+# prompt to go and ask (and the only place the receipt number comes from).
 # ---------------------------------------------------------------------------
 
+# "Still being processed" - not an outcome.
+PENDING_CODES = {4999}
+
+
+def _metadata(callback_data):
+    try:
+        items = callback_data['Body']['stkCallback']['CallbackMetadata']['Item']
+        return {i.get('Name'): i.get('Value') for i in items}
+    except (KeyError, TypeError, AttributeError):
+        return {}
+
+
 def apply_result_code(payment, result_code, result_desc, callback_data=None, source='callback'):
-    """Applies a Safaricom ResultCode to `payment`. Idempotent: does
-    nothing if payment is no longer pending, since Safaricom retries
-    callbacks and the query API can be polled repeatedly - this must be
-    safe to call more than once for the same payment without double
-    -applying (e.g. double-extending a subscription)."""
+    """Applies a CONFIRMED ResultCode to `payment`, once. Safe to call again:
+    the row is locked and a completed payment is never touched, so retries
+    can't extend a subscription twice. Returns the resulting status."""
+    with transaction.atomic():
+        current = type(payment).objects.select_for_update().get(pk=payment.pk)
+        success = result_code == 0
+        # A confirmed success may still correct an earlier failure/timeout.
+        if current.status == current.STATUS_COMPLETED or (
+            not success and current.status != current.STATUS_PENDING
+        ):
+            logger.info("payment=%s: %s result_code=%s ignored, already %s",
+                        current.id, source, result_code, current.status)
+        elif result_code is None or result_code in PENDING_CODES:
+            pass
+        else:
+            logger.info("payment=%s: applying %s result_code=%s result_desc=%r",
+                        current.id, source, result_code, result_desc)
+            if success:
+                stored = callback_data if _metadata(callback_data) else current.callback_payload
+                receipt = _metadata(stored).get('MpesaReceiptNumber')
+                current.mark_completed(receipt_number=receipt, callback_data=stored or callback_data)
+                logger.info("payment=%s: COMPLETED, receipt=%s", current.id, receipt)
+            elif result_code == 1032:
+                current.mark_cancelled(result_desc, callback_data)
+            elif result_code == 1037:
+                current.mark_timeout(result_desc, callback_data)
+            elif result_code == 2001:
+                current.mark_failed(2001, result_desc or "Wrong M-Pesa PIN entered", callback_data)
+            else:
+                current.mark_failed(_safe_int(result_code), result_desc or "Payment failed", callback_data)
     payment.refresh_from_db()
-    if payment.status != payment.STATUS_PENDING:
-        logger.info(
-            "payment=%s: %s result_code=%s ignored, already %s",
-            payment.id, source, result_code, payment.status,
-        )
-        return payment.status
-
-    logger.info(
-        "payment=%s: applying %s result_code=%s result_desc=%r",
-        payment.id, source, result_code, result_desc,
-    )
-
-    if result_code == 0:
-        items = (callback_data or {}).get('Body', {}).get('stkCallback', {}).get('CallbackMetadata', {}).get('Item', [])
-        receipt = next((i.get('Value') for i in items if i.get('Name') == 'MpesaReceiptNumber'), None)
-        if receipt:
-            payment.mark_completed(receipt_number=receipt, callback_data=callback_data)
-            logger.info("payment=%s: COMPLETED, receipt=%s", payment.id, receipt)
-            return payment.STATUS_COMPLETED
-        payment.mark_failed(999, "Missing receipt", callback_data)
-        logger.error("payment=%s: ResultCode 0 but no receipt in payload", payment.id)
-        return payment.STATUS_FAILED
-
-    if result_code == 1032:
-        # User actively pressed "Cancel" on the STK prompt.
-        payment.mark_cancelled(result_desc, callback_data)
-        return payment.STATUS_CANCELLED
-
-    if result_code == 1037:
-        # Safaricom's "DS timeout user cannot be reached" - the prompt was
-        # never actioned (phone off/unreachable, or just ignored). This is
-        # NOT the same as the user cancelling, so it gets its own status.
-        payment.mark_timeout(result_desc, callback_data)
-        return payment.STATUS_TIMEOUT
-
-    if result_code == 2001:
-        payment.mark_failed(2001, result_desc or "Wrong M-Pesa PIN entered", callback_data)
-        return payment.STATUS_FAILED
-
-    payment.mark_failed(_safe_int(result_code), result_desc or "Payment failed", callback_data)
-    return payment.STATUS_FAILED
+    return payment.status
 
 
-def query_stk_status(payment):
-    """Asks Safaricom directly what happened to a pending STK push, via
-    the Lipa Na M-Pesa Online Query API. This is what makes "timeout"
-    an actual fact rather than a guess: instead of the frontend
-    unilaterally deciding "it's been N seconds, I'll call it a timeout",
-    we ask Safaricom, and only apply a terminal status once THEY confirm
-    one. If Safaricom says the transaction is still being processed, the
-    payment is left exactly as pending and nothing is guessed.
-
-    Returns the resulting status string (including STATUS_PENDING if
-    still unresolved), never raises.
-    """
-    payment.refresh_from_db()
-    if payment.status != payment.STATUS_PENDING:
-        return payment.status
-    if not payment.checkout_request_id:
-        return payment.status
-
+def _ask_safaricom(payment):
+    """STK Push Query. Returns (result_code, result_desc, data), or None when
+    there is no definite answer yet (or we could not ask)."""
     try:
         business_short_code = config('BUSINESS_SHORT_CODE', default='')
         passkey = config('PASSKEY', default='')
-        if not passkey or not business_short_code:
-            return payment.status
+        if not passkey or not business_short_code or not payment.checkout_request_id:
+            return None
 
         access_token = get_access_token()
         if not access_token:
-            return payment.status
+            return None
 
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         password = base64.b64encode(
             f"{business_short_code}{passkey}{timestamp}".encode()
         ).decode()
 
-        url = f"{_base_url()}/mpesa/stkpushquery/v1/query"
-        headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
-        payload = {
-            "BusinessShortCode": business_short_code,
-            "Password": password,
-            "Timestamp": timestamp,
-            "CheckoutRequestID": payment.checkout_request_id,
-        }
-        response = requests.post(url, json=payload, headers=headers, timeout=20)
-        logger.info(
-            "payment=%s: STK query HTTP %s: %s", payment.id, response.status_code, response.text[:1000],
+        response = requests.post(
+            f"{_base_url()}/mpesa/stkpushquery/v1/query",
+            json={
+                "BusinessShortCode": business_short_code,
+                "Password": password,
+                "Timestamp": timestamp,
+                "CheckoutRequestID": payment.checkout_request_id,
+            },
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+            timeout=20,
         )
-
+        logger.info("payment=%s: STK query HTTP %s: %s", payment.id, response.status_code, response.text[:1000])
         if response.status_code != 200:
-            # Common here: errorCode 500.001.1001 "The transaction is
-            # being processed" - Safaricom hasn't got a definitive answer
-            # yet either. Leave the payment pending; try again on the
-            # next poll rather than guessing.
-            return payment.status
-
+            return None  # e.g. 500.001.1001 "being processed", or rate limited
         data = response.json()
-        result_code = data.get('ResultCode')
-        if result_code is None:
-            return payment.status
-        result_code = _safe_int(result_code)
-        if result_code is None:
-            return payment.status
-
-        result_desc = data.get('ResultDesc', '')
-        return apply_result_code(payment, result_code, result_desc, callback_data=data, source='query')
-
+        result_code = _safe_int(data.get('ResultCode'))
+        if result_code is None or result_code in PENDING_CODES:
+            return None
+        return result_code, data.get('ResultDesc', ''), data
     except Exception as e:
         logger.error("payment=%s: STK query error: %s", payment.id, str(e))
+        return None
+
+
+def handle_callback(payment, callback_data):
+    """A result posted to this payment's secret URL."""
+    stk = callback_data['Body']['stkCallback']
+    result_code = _safe_int(stk.get('ResultCode'))
+    result_desc = str(stk.get('ResultDesc', ''))[:500]
+
+    if payment.status == payment.STATUS_COMPLETED:
+        # Confirmed by query first: the callback still brings the receipt.
+        receipt = _metadata(callback_data).get('MpesaReceiptNumber')
+        if receipt and not payment.mpesa_receipt_number:
+            payment.mpesa_receipt_number = str(receipt)[:50]
+            payment.callback_payload = callback_data
+            payment.save(update_fields=['mpesa_receipt_number', 'callback_payload'])
         return payment.status
+
+    if result_code != 0:
+        return apply_result_code(payment, result_code, result_desc, callback_data, source='callback')
+
+    meta = _metadata(callback_data)
+    amount = meta.get('Amount')
+    if not meta.get('MpesaReceiptNumber') or not isinstance(amount, (int, float)) or amount < int(payment.amount):
+        logger.error("payment=%s: success callback rejected (amount=%r, expected %s)",
+                     payment.id, amount, payment.amount)
+        return payment.status
+
+    # Keep it, then confirm. If Safaricom can't answer right now the payment
+    # stays pending and the status poll / reconcile_mpesa finishes the job.
+    payment.callback_payload = callback_data
+    payment.save(update_fields=['callback_payload'])
+    verdict = _ask_safaricom(payment)
+    if verdict is None:
+        return payment.status
+    code, desc, data = verdict
+    if code != 0:
+        logger.error("payment=%s: callback claimed success but Safaricom says %s %r", payment.id, code, desc)
+    return apply_result_code(payment, code, desc, callback_data if code == 0 else data, source='verify')
+
+
+def query_stk_status(payment):
+    """Asks Safaricom what happened to a push we haven't completed. Never
+    guesses: without a definite answer the payment is left as it is. Returns
+    the resulting status, never raises."""
+    payment.refresh_from_db()
+    if payment.status == payment.STATUS_COMPLETED or not payment.checkout_request_id:
+        return payment.status
+    # Safaricom throttles this API hard; one question per payment per 5s.
+    if not cache.add(f'mpesa-query:{payment.pk}', 1, 5):
+        return payment.status
+    verdict = _ask_safaricom(payment)
+    if verdict is None:
+        return payment.status
+    code, desc, data = verdict
+    return apply_result_code(payment, code, desc, callback_data=data, source='query')

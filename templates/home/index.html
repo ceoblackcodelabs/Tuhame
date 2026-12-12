@@ -161,7 +161,7 @@
         <a href="{% url 'home:properties' %}" class="hero2-btn hero2-btn-solid hero2-btn-wide">{% icon "neighborhood" %} Explore homes</a>
         <a href="{% url 'home:property_map' %}" class="hero2-btn hero2-btn-ghost">{% icon "map" %} View map</a>
         <a href="{% url 'home:services' %}" class="hero2-btn hero2-btn-ghost">{% icon "edit" %} Find services</a>
-        <a href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}{% endif %}" class="hero2-btn hero2-btn-ghost hero2-btn-wide">{% icon "edit" %} List a property &amp; collect rent</a>
+        <a href="{% url 'become_lister' %}" class="hero2-btn hero2-btn-ghost hero2-btn-wide">{% icon "edit" %} List a property &amp; collect rent</a>
       </div>
     </div>
 
@@ -338,8 +338,8 @@
           <div class="about-stat-label">Support Available</div>
         </div>
         <div class="about-stat-card">
-          <div class="about-stat-num" style="color:var(--primary)">100%</div>
-          <div class="about-stat-label">Verified Listings</div>
+          <div class="about-stat-num" style="color:var(--primary)">KES 0</div>
+          <div class="about-stat-label">To List</div>
         </div>
       </div>
     </div>
@@ -354,10 +354,10 @@
         <div class="badge badge-primary" style="margin-bottom:1rem;color:var(--primary);">{% icon "building" %} For Property Owners</div>
         <h2 id="owner-heading" class="section-title" style="text-align:left;margin-bottom:1rem;">List Your Property &amp; <span style="color:var(--primary);">Find Tenants Fast</span></h2>
         <p style="color:var(--gray-500);margin-bottom:0.5rem;line-height:1.7;">
-          Whether you're a landlord, real estate agent, or developer — reach thousands of verified tenants and buyers actively searching for their next home, and run your rentals with a built-in rental management system for rent billing and payment tracking.
+          Whether you're a landlord, real estate agent, or developer — be found by tenants and buyers searching for their next home, and run your rentals with a built-in rental management system for rent billing and payment tracking.
         </p>
         <p style="color:var(--gray-500);line-height:1.7;">
-          List your property for free and get your own branded property website on 2Hame — plus real-time analytics, secure payment processing, and direct communication tools. Track views, inquiries, and engagement metrics to understand what's working.
+          List your property for free and get your own branded property website on 2Hame — plus visitor analytics, tenant bills with payment tracking, and direct enquiries. Track views, inquiries, and engagement metrics to understand what's working.
         </p>
         <div class="about-highlights">
           <div class="about-highlight-item">
@@ -384,8 +384,8 @@
           <div class="about-highlight-item">
             <div class="about-highlight-icon">{% icon "handshake" %}</div>
             <div>
-              <strong style="font-size:0.9rem;color:var(--gray-800);">Direct Communication &amp; Secure Payments</strong>
-              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Connect directly with serious tenants via encrypted chat and process deposits and rent securely through our platform.</p>
+              <strong style="font-size:0.9rem;color:var(--gray-800);">Direct Enquiries &amp; Rent Records</strong>
+              <p style="font-size:0.82rem;color:var(--gray-400);margin-top:0.15rem;">Enquiries reach you directly. Rent goes straight to your own M-Pesa or bank, and each payment is recorded once you confirm it.</p>
             </div>
           </div>
           <div class="about-highlight-item">

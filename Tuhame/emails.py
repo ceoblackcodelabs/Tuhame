@@ -131,3 +131,21 @@ def send_lister_message_email(contact_message):
         template_name='lister_message.html',
         context={'contact_message': contact_message, 'owner': owner},
     )
+
+
+# ---------------------------------------------------------------------------
+# Rent & tenancy notices (invitation, new bill, reminder, payment updates,
+# viewing requests) - one template, so they all look and behave the same.
+# ---------------------------------------------------------------------------
+
+def send_notice(to_email, subject, lines, url='', button=''):
+    """`lines` are plain-text paragraphs (auto-escaped by the template).
+    `url` may be a path; it is made absolute from SITE_URL."""
+    if url.startswith('/'):
+        url = settings.SITE_URL.rstrip('/') + url
+    _send(
+        to_email=to_email,
+        subject=' '.join(f"[{getattr(settings, 'SITE_NAME', '2Hame')}] {subject}".split())[:180],
+        template_name='notice.html',
+        context={'heading': subject, 'lines': lines, 'url': url, 'button': button},
+    )

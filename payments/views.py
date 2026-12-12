@@ -92,7 +92,7 @@ class InvoiceListView(LoginRequiredMixin, ListView):
         context['overdue_amount'] = own_invoices.filter(status='overdue').aggregate(total=Sum('total_amount'))['total'] or 0
 
         # Line chart: revenue (paid invoice totals) by issue date, last 7 days
-        today = timezone.now().date()
+        today = timezone.localdate()
         line_chart_labels = []
         line_chart_data = []
         for i in range(6, -1, -1):
@@ -164,7 +164,7 @@ class InvoiceCreateView(LegacyReadOnlyMixin, LoginRequiredMixin, CreateView):
         response = super().form_valid(form)
 
         # Check if invoice is overdue
-        if form.instance.due_date < timezone.now().date():
+        if form.instance.due_date < timezone.localdate():
             form.instance.status = 'overdue'
             form.instance.save()
 
@@ -293,13 +293,13 @@ class PaymentListView(LoginRequiredMixin, ListView):
         context['payment_methods'] = ledger.by_method(user)
 
         # Recent payments (last 30 days)
-        thirty_days_ago = timezone.now().date() - timedelta(days=30)
+        thirty_days_ago = timezone.localdate() - timedelta(days=30)
         context['recent_payments'] = own_payments.filter(
             payment_date__gte=thirty_days_ago
         ).count()
 
         # Line chart: paid revenue trend, last 7 days
-        today = timezone.now().date()
+        today = timezone.localdate()
         line_chart_labels = []
         line_chart_data = []
         for i in range(6, -1, -1):
@@ -382,7 +382,7 @@ class PaymentCreateView(LegacyReadOnlyMixin, LoginRequiredMixin, CreateView):
 
         if total_paid >= invoice_total:
             invoice.status = 'paid'
-            invoice.paid_date = timezone.now().date()
+            invoice.paid_date = timezone.localdate()
             messages.success(self.request, f'Invoice {invoice.invoice_number} is now fully paid!')
         else:
             invoice.status = 'partial'
@@ -469,7 +469,7 @@ class PaymentDeleteView(LegacyReadOnlyMixin, LoginRequiredMixin, UserPassesTestM
             invoice.paid_date = None
         else:
             invoice.status = 'paid'
-            invoice.paid_date = timezone.now().date()
+            invoice.paid_date = timezone.localdate()
 
         invoice.save()
 

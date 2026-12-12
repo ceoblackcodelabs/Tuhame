@@ -3,6 +3,7 @@ from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.views.generic import TemplateView, ListView, DetailView, View
 from django.contrib.auth.mixins import LoginRequiredMixin
+from Tuhame.emails import send_notice
 from properties.models import Property, PropertyStatus, PropertyType, Amenity, PropertyReview
 from django.db import models
 from .forms import ViewingScheduleForm, ReviewForm, ContactForm, OwnerContactForm, LeadForm
@@ -337,12 +338,26 @@ class PropertiesDetailView(DetailView):
         if form.is_valid():
             viewing = form.save(commit=False)
             viewing.property = self.object
+            # Never taken from the visitor: otherwise a request could arrive
+            # already "confirmed", or carrying fake internal notes.
+            viewing.status = 'pending'
+            viewing.scheduled_datetime = None
+            viewing.confirmed_at = None
+            viewing.completed_at = None
+            viewing.cancelled_at = None
+            viewing.notes = ''
 
             # Set user if authenticated
             if request.user.is_authenticated:
                 viewing.user = request.user
 
             viewing.save()
+            send_notice(
+                self.object.owner.email, f'New viewing request: {self.object.title}',
+                [f'{viewing.full_name} ({viewing.phone_number}, {viewing.email}) wants to view on {viewing.preferred_date}.',
+                 viewing.special_requests or 'No message.'],
+                url=reverse('schedule_view'), button='Open requests',
+            )
             messages.success(request, f"Viewing request sent successfully for {viewing.preferred_date}!")
             return redirect('home:about_property', slug=self.object.slug)
         else:
@@ -720,7 +735,6 @@ class OwnerPortfolioView(DetailView):
 
     def get_context_data(self, **kwargs):
         from django.core.paginator import Paginator
-        from .portfolio import get_owner_hero_images
 
         context = super().get_context_data(**kwargs)
         profile = self.object
@@ -751,7 +765,8 @@ class OwnerPortfolioView(DetailView):
                 filtered[:MAP_POINT_LIMIT],
                 lambda p: reverse('home:public_profile_property_detail', args=[owner.username, p.slug]),
             ),
-            'hero_images': get_owner_hero_images(owner),
+            'cover_image': next((p.main_image.url for p in listings.exclude(main_image='').exclude(main_image__isnull=True)[:5]
+                                 if p.main_image.storage.exists(p.main_image.name)), ''),
             'reviews': reviews.exclude(comment='').select_related('user', 'property').order_by('-created_at')[:6],
             'review_avg': stats['avg'] or 0,
             'review_count': stats['count'],
@@ -894,6 +909,10 @@ class MoverMapDataView(LoginRequiredMixin, View):
     """JSON feed of open move requests (pending, wants a mover, not yet matched)"""
 
     def get(self, request):
+        # Where people live and when they move is only for movers.
+        profile = getattr(request.user, 'profile', None)
+        if not (request.user.is_superuser or (profile and profile.is_mover())):
+            return JsonResponse({'requests': []})
         requests = MoveRequest.objects.filter(
             request_mover=True,
             status='pending',
@@ -1186,7 +1205,7 @@ class ServiceRequestCreateView(LoginRequiredMixin, View):
         if date_raw:
             try:
                 preferred_date = timezone.datetime.strptime(date_raw, '%Y-%m-%d').date()
-                if preferred_date < timezone.now().date():
+                if preferred_date < timezone.localdate():
                     errors.append('Pick today or a future date.')
             except ValueError:
                 errors.append('That date is not valid.')

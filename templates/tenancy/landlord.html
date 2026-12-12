@@ -1,0 +1,138 @@
+{% extends "AdminBase.html" %}
+{% load humanize %}
+
+{% block title %}Tenants &amp; rent{% endblock title %}
+{% block robots %}noindex, nofollow{% endblock robots %}
+
+{% block content %}
+<div class="main-panel">
+  <div class="content-wrapper">
+    <div class="page-header">
+      <h3 class="page-title">Tenants &amp; rent</h3>
+      <a href="{% url 'tenant_add' %}" class="btn btn-success"><i class="mdi mdi-account-plus"></i> Add tenant</a>
+    </div>
+
+    <div class="row">
+      <div class="col-sm-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+        <h3 class="mb-1">{{ active|length }}</h3><span class="text-muted">Tenants</span>
+      </div></div></div>
+      <div class="col-sm-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+        <h3 class="mb-1">KES {{ collected_month|floatformat:0|intcomma }}</h3><span class="text-muted">Collected this month</span>
+      </div></div></div>
+      <div class="col-sm-4 grid-margin stretch-card"><div class="card"><div class="card-body">
+        <h3 class="mb-1">KES {{ owed_total|floatformat:0|intcomma }}</h3><span class="text-muted">Still to collect</span>
+      </div></div></div>
+    </div>
+
+    {% if to_confirm %}
+    <div class="card grid-margin" style="border-left:4px solid #d9a21b"><div class="card-body">
+      <h4 class="card-title">Payments to confirm ({{ to_confirm|length }})</h4>
+      <p class="card-description">Check the money reached your M-Pesa or bank before confirming.</p>
+      <div class="table-responsive"><table class="table stack">
+        <thead><tr><th>Tenant</th><th>Bill</th><th>Amount</th><th>Method / code</th><th></th></tr></thead>
+        <tbody>
+        {% for p in to_confirm %}
+          <tr>
+            <td>{{ p.user.get_full_name|default:p.user.username }}</td>
+            <td>{{ p.bill.description }}</td>
+            <td><strong>KES {{ p.amount|floatformat:0|intcomma }}</strong></td>
+            <td>{{ p.get_payment_method_display }}<br><code>{{ p.transaction_id|default:"-" }}</code></td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="{% url 'bill_mark_paid' p.bill_id %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="next" value="tenants">
+                <button class="btn btn-sm btn-success">Confirm</button>
+              </form>
+              <form method="post" action="{% url 'bill_reject_payment' p.bill_id %}" class="d-inline"
+                    onsubmit="return confirm('Reject this payment? The bill opens again.');">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Not received</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+    {% endif %}
+
+    <div class="card grid-margin"><div class="card-body">
+      <h4 class="card-title">Your tenants</h4>
+      {% if active %}
+      <div class="table-responsive"><table class="table stack">
+        <thead><tr><th>Tenant</th><th>Number</th><th>Property / unit</th><th>Rent</th><th>Due now</th><th></th></tr></thead>
+        <tbody>
+        {% for row in active %}
+          <tr>
+            <td><strong>{{ row.t.display_name }}</strong><br><small class="text-muted">{{ row.t.phone|default:row.t.email }}</small></td>
+            <td><code>{{ row.t.number }}</code></td>
+            <td>{{ row.t.property.title|truncatechars:30 }}{% if row.t.unit %}<br><small class="text-muted">Unit {{ row.t.unit }}</small>{% endif %}</td>
+            <td>KES {{ row.t.monthly_rent|floatformat:0|intcomma }}<br><small class="text-muted">day {{ row.t.rent_due_day }}</small></td>
+            <td>
+              {% if row.owed %}<span class="badge {% if row.late %}badge-danger{% else %}badge-warning{% endif %}">KES {{ row.owed|floatformat:0|intcomma }}{% if row.late %} late{% endif %}</span>
+              {% else %}<span class="badge badge-success">Up to date</span>{% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'bill_create' %}" class="btn btn-sm btn-outline-primary">Add bill</a>
+              <form method="post" action="{% url 'tenant_remove' row.t.pk %}" class="d-inline"
+                    onsubmit="return confirm('Mark {{ row.t.display_name|escapejs }} as moved out? Future rent bills stop.');">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Moved out</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+        <p class="text-muted mb-0">No tenants yet. {% if has_properties %}Add one and they get a tenant number and their bills on their phone.{% else %}<a href="{% url 'add_property' %}">Add your property</a> first.{% endif %}</p>
+      {% endif %}
+    </div></div>
+
+    {% if invited %}
+    <div class="card grid-margin"><div class="card-body">
+      <h4 class="card-title">Waiting to accept</h4>
+      <div class="table-responsive"><table class="table stack">
+        <thead><tr><th>Invited</th><th>Property</th><th>Invitation link</th><th></th></tr></thead>
+        <tbody>
+        {% for t in invited %}
+          <tr>
+            <td><strong>{{ t.display_name }}</strong><br><small class="text-muted">{{ t.email }}</small></td>
+            <td>{{ t.property.title|truncatechars:30 }}{% if t.unit %} · {{ t.unit }}{% endif %}</td>
+            <td style="min-width:220px">
+              <div class="input-group input-group-sm">
+                <input class="form-control" readonly value="{{ t.invite_url }}" aria-label="Invitation link">
+                <button type="button" class="btn btn-outline-primary" data-copy="{{ t.invite_url }}">Copy</button>
+                <a class="btn btn-outline-success" target="_blank" rel="noopener" title="Share on WhatsApp"
+                   href="https://wa.me/?text={% filter urlencode %}Hello {{ t.full_name }}, accept your tenant invitation to see your rent bills: {{ t.invite_url }} (sign up with {{ t.email }}){% endfilter %}"><i class="mdi mdi-whatsapp"></i></a>
+              </div>
+            </td>
+            <td class="text-end">
+              <form method="post" action="{% url 'tenant_remove' t.pk %}" class="d-inline" onsubmit="return confirm('Withdraw this invitation?');">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Withdraw</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+    {% endif %}
+
+    <div class="card grid-margin"><div class="card-body">
+      <h4 class="card-title">How tenants pay you</h4>
+      <p class="card-description">Rent goes straight to you. Tenants see these instructions on their bill.</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ instructions_form.rent_payment_instructions }}
+        {{ instructions_form.rent_payment_instructions.errors }}
+        <button class="btn btn-primary mt-2">Save</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(b.dataset.copy).then(function () { b.textContent = 'Copied'; });
+    });
+  });
+</script>
+{% endblock content %}

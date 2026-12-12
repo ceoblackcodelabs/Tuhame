@@ -23,4 +23,4 @@ class AccountTypeTests(TestCase):
     def test_hunter_cannot_publish(self):
         self.client.force_login(User.objects.create_user('hunter', password='x'))
         response = self.client.get(reverse('add_property'))
-        self.assertRedirects(response, reverse('edit_profile'), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse('become_lister'), fetch_redirect_response=False)

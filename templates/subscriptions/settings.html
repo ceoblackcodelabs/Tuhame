@@ -72,7 +72,7 @@
                     Switch to Free
                   </button>
                 {% else %}
-                  <button type="button" class="btn btn-sm btn-primary" onclick="openMpesaModal({{ plan.pk }}, '{{ plan.name|escapejs }}', '{{ plan.price|floatformat:0 }}')">
+                  <button type="button" class="btn btn-sm btn-primary" onclick="openMpesaModal('{% url 'subscriptions:subscribe_initiate' plan.pk %}', 'Upgrade to {{ plan.name|escapejs }}', '{{ plan.price|floatformat:0 }}')">
                     Upgrade — Pay with M-Pesa
                   </button>
                 {% endif %}
@@ -108,7 +108,9 @@
               {% if offer.description %}<p class="text-muted mb-2" style="font-size:0.8rem;">{{ offer.description }}</p>{% endif %}
               <p class="mb-1" style="font-size:0.82rem;"><strong>{{ offer.duration_months }}</strong> month{{ offer.duration_months|pluralize }} of access</p>
               <p class="text-muted mb-3" style="font-size:0.78rem;">{{ offer.claims_remaining }} of {{ offer.max_claims }} spot{{ offer.max_claims|pluralize }} left</p>
-              {% if not offer.claimed_by_user %}
+              {% if not offer.claimed_by_user and offer.amount > 0 %}
+                <button type="button" class="btn btn-sm btn-success" onclick="openMpesaModal('{% url 'subscriptions:offer_pay' offer.pk %}', '{{ offer.title|escapejs }}', '{{ offer.amount|floatformat:0 }}')">Pay with M-Pesa</button>
+              {% elif not offer.claimed_by_user %}
                 <form method="post" action="{% url 'subscriptions:claim_offer' offer.pk %}">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-success">Claim This Offer</button>
@@ -167,12 +169,12 @@
 
 <script>
   // ── M-Pesa STK Push modal for subscription upgrades ──
-  let mpesaPlanId = null;
+  let mpesaPayUrl = null;
   let mpesaPollTimer = null;
 
-  function openMpesaModal(planId, planName, price) {
-    mpesaPlanId = planId;
-    document.getElementById('mpesa-modal-title').textContent = 'Upgrade to ' + planName;
+  function openMpesaModal(payUrl, title, price) {
+    mpesaPayUrl = payUrl;
+    document.getElementById('mpesa-modal-title').textContent = title;
     document.getElementById('mpesa-modal-price').textContent = 'KES ' + price;
     document.getElementById('mpesa-phone').value = '';
     document.getElementById('mpesa-error').style.display = 'none';
@@ -208,7 +210,7 @@
     btn.disabled = true;
     btn.textContent = 'Sending…';
 
-    fetch('/settings/plans/' + mpesaPlanId + '/pay/', {
+    fetch(mpesaPayUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -281,7 +283,7 @@
           const doneText = document.getElementById('mpesa-done-text');
           if (data.status === 'completed') {
             icon.textContent = '✅';
-            doneText.textContent = 'Payment received! Your plan has been upgraded.';
+            doneText.textContent = 'Payment received! Your access is active.';
           } else if (data.status === 'cancelled') {
             icon.textContent = '🚫';
             doneText.textContent = 'Payment was cancelled on your phone.';

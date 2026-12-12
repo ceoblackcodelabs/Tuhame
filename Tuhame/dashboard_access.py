@@ -1,6 +1,7 @@
 # Tuhame/dashboard_access.py
 """
-Restricts EVERY URL under /dashboard/ to verified property owners.
+Restricts EVERY URL under /dashboard/ to property listers (owners, BnB hosts,
+managers) and staff. Verification only adds a public badge.
 
 This is deliberately a middleware rather than a per-view mixin: the
 dashboard app currently has one URL, but anything added under
@@ -34,28 +35,12 @@ class DashboardAccessMiddleware:
         if user.is_superuser or user.is_staff:
             return True
         profile = getattr(user, 'profile', None)
-        return bool(
-            profile
-            and profile.role == 'owner'
-            and profile.is_verified_owner
-        )
+        return bool(profile and profile.role == 'owner') or user.owned_properties.exists()
 
     @staticmethod
     def _deny(request):
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path(), login_url=settings.LOGIN_URL)
 
-        profile = getattr(request.user, 'profile', None)
-        if profile and profile.role == 'owner' and profile.verification_status == 'pending':
-            messages.info(
-                request,
-                "Your property owner verification is still pending review. "
-                "You'll get dashboard access as soon as it's approved."
-            )
-        else:
-            messages.warning(
-                request,
-                "The dashboard is only available to verified property owners. "
-                "Switch your role and request verification from your profile."
-            )
-        return redirect('edit_profile')
+        messages.info(request, 'The dashboard is for people listing property. Pick how you list to get one.')
+        return redirect('become_lister')

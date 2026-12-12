@@ -1,6 +1,6 @@
 # apps/clients/urls.py
 from django.urls import path
-from . import views
+from . import tenancy, views
 
 urlpatterns = [
     path('', views.ClientListView.as_view(), name='client_list'),
@@ -26,11 +26,12 @@ urlpatterns = [
     path('admin/bills/<int:pk>/mark-paid/', views.BillMarkPaidView.as_view(), name='bill_mark_paid'),
 
     # Tenant management (landlord side)
-    path('tenants/', views.TenantListView.as_view(), name='tenant_list'),
-    path('tenants/add/', views.TenantAssignView.as_view(), name='tenant_add'),
-    path('tenants/add/<int:property_pk>/', views.TenantAssignView.as_view(), name='tenant_add_for_property'),
-    path('tenants/<int:pk>/remove/', views.TenantRemoveView.as_view(), name='tenant_remove'),
+    path('tenants/', tenancy.TenantListView.as_view(), name='tenant_list'),
+    path('tenants/add/', tenancy.TenantAssignView.as_view(), name='tenant_add'),
+    path('tenants/add/<int:property_pk>/', tenancy.TenantAssignView.as_view(), name='tenant_add_for_property'),
+    path('tenants/<int:pk>/remove/', tenancy.TenantRemoveView.as_view(), name='tenant_remove'),
+    path('admin/bills/<int:pk>/reject/', tenancy.RejectPaymentView.as_view(), name='bill_reject_payment'),
 
     # Rent payment (tenant side)
-    path('bills/<int:pk>/pay/', views.TenantBillPayView.as_view(), name='tenant_bill_pay'),
+    path('bills/<int:pk>/pay/', tenancy.TenantBillPayView.as_view(), name='tenant_bill_pay'),
 ]

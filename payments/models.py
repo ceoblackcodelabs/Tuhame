@@ -90,7 +90,7 @@ class Invoice(models.Model):
 
     def is_overdue(self):
         from django.utils import timezone
-        return self.status != PaymentStatus.PAID and self.due_date < timezone.now().date()
+        return self.status != PaymentStatus.PAID and self.due_date < timezone.localdate()
 
     def get_remaining_balance(self):
         """Calculate remaining balance safely"""

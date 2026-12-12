@@ -24,7 +24,7 @@ class ViewingScheduleForm(forms.ModelForm):
             }),
             'preferred_date': forms.DateInput(attrs={
                 'type': 'date',
-                'min': timezone.now().date().isoformat(),
+                'min': timezone.localdate().isoformat(),
                 'class': 'form-control'
             }),
             'preferred_time': forms.Select(attrs={

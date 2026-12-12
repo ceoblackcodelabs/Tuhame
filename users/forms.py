@@ -400,15 +400,17 @@ class UserRegistrationForm(forms.ModelForm):
             else:
                 raise forms.ValidationError('Username or email is required to generate a username.')
 
-        elif User.objects.filter(username=username).exists():
+        elif User.objects.filter(username__iexact=username).exists():
             raise forms.ValidationError('This username is already taken.')
 
         return username
 
     def clean_email(self):
         """Validate email is unique"""
-        email = self.cleaned_data.get('email')
-        if User.objects.filter(email=email).exists():
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        if not email:
+            raise forms.ValidationError('Enter your email address.')
+        if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError('This email is already registered.')
         return email
 

@@ -13,8 +13,5 @@ def create_user_profile(sender, instance, created, **kwargs):
         Profile.objects.create(user=instance)
 
 
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    """Save the profile when user is saved"""
-    if hasattr(instance, 'profile'):
-        instance.profile.save()
+# Saving a User deliberately does not re-save its Profile: a cached copy could
+# undo a tenancy or a role change made elsewhere. Forms save the profile.

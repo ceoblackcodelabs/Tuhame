@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 from .models import (Client, ClientType, ClientDocument,
                      Watchlist, Bill, BillCategory, UtilityUsage,
-                     Payment)
+                     Payment, Tenancy)
 
 
 # Optional: Custom admin site headers
@@ -254,7 +254,7 @@ class ClientDocumentAdmin(admin.ModelAdmin):
     def is_expired(self, obj):
         """Check if document is expired"""
         from django.utils import timezone
-        if obj.expires_at and obj.expires_at < timezone.now().date():
+        if obj.expires_at and obj.expires_at < timezone.localdate():
             return format_html('<span class="badge badge-danger">Expired</span>')
         return format_html('<span class="badge badge-success">Valid</span>')
     is_expired.short_description = 'Status'
@@ -457,9 +457,9 @@ class BillAdmin(admin.ModelAdmin):
         """Display due date with color coding"""
         if obj.status == 'paid':
             color = '#10b981'
-        elif obj.due_date < timezone.now().date():
+        elif obj.due_date < timezone.localdate():
             color = '#ef4444'
-        elif (obj.due_date - timezone.now().date()).days <= 3:
+        elif (obj.due_date - timezone.localdate()).days <= 3:
             color = '#f59e0b'
         else:
             color = '#6b7280'
@@ -681,3 +681,11 @@ class PaymentAdmin(admin.ModelAdmin):
             obj.get_payment_status_display()
         )
     payment_status_badge.short_description = 'Status'
+
+
+@admin.register(Tenancy)
+class TenancyAdmin(admin.ModelAdmin):
+    list_display = ('number', 'display_name', 'property', 'unit', 'monthly_rent', 'status', 'start_date')
+    list_filter = ('status',)
+    search_fields = ('number', 'email', 'full_name', 'unit', 'property__title')
+    raw_id_fields = ('property', 'tenant', 'created_by')

@@ -138,7 +138,9 @@ class SubscriptionPayment(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='subscription_payments',
     )
-    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT, related_name='payments')
+    # Exactly one of plan / offer says what is being bought.
+    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT, related_name='payments', null=True, blank=True)
+    offer = models.ForeignKey(Offer, on_delete=models.PROTECT, related_name='payments', null=True, blank=True)
 
     # null=True matters here: a push that fails before Safaricom ever
     # returns an ID must store NULL, not '' - two blank strings collide on
@@ -162,7 +164,11 @@ class SubscriptionPayment(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.user} - {self.plan} - {self.status}"
+        return f"{self.user} - {self.plan or self.offer} - {self.status}"
+
+    @property
+    def item_name(self):
+        return f'{self.offer.title} offer' if self.offer_id else f'{self.plan.name} subscription'
 
     def mark_completed(self, receipt_number, callback_data=None):
         self.status = self.STATUS_COMPLETED
@@ -208,6 +214,13 @@ class SubscriptionPayment(models.Model):
         remaining time rather than being wasted; anything else (switching
         plans, or renewing after expiry) starts fresh from now."""
         now = timezone.now()
+        if self.offer_id:
+            OfferClaim.objects.get_or_create(offer=self.offer, user=self.user)
+            OwnerSubscription.objects.update_or_create(user=self.user, defaults={
+                'plan': None, 'source_offer': self.offer, 'started_at': now,
+                'expires_at': add_months(now, self.offer.duration_months), 'is_active': True,
+            })
+            return
         months = self.plan.duration_months_value() or 1
 
         sub, created = OwnerSubscription.objects.get_or_create(

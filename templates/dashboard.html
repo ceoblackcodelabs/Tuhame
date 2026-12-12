@@ -2,359 +2,118 @@
 {% load humanize %}
 
 {% block title %}Dashboard{% endblock title %}
-
 {% block robots %}noindex, nofollow{% endblock robots %}
 
 {% block content %}
-
+<style>
+  .db-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;margin-bottom:1.5rem}
+  .db-actions a{display:flex;flex-direction:column;gap:.35rem;padding:1.1rem;border-radius:12px;background:#0f5132;color:#fff;font-weight:600;text-decoration:none}
+  .db-actions a:hover{background:#0a3d27;color:#fff}.db-actions i{font-size:1.6rem;color:#f0c14b}
+  .db-num{display:block;text-decoration:none;color:inherit}.db-num:hover{color:inherit}.db-num h3{margin:0 0 .2rem}
+  .db-row{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.65rem 0;border-top:1px solid rgba(0,0,0,.08);flex-wrap:wrap}
+  .db-row:first-of-type{border-top:0}
+  .db-step{display:flex;gap:.6rem;align-items:center;padding:.35rem 0}
+  .db-step.done{opacity:.55;text-decoration:line-through}
+</style>
 <div class="main-panel">
   <div class="content-wrapper">
-
     <div class="page-header">
-      <h3 class="page-title">Overview</h3>
+      <h3 class="page-title">Hello, {{ profile.get_full_name }}</h3>
     </div>
 
-    <!-- ── Top stat row ── -->
+    <div class="db-actions">
+      <a href="{% url 'add_property' %}"><i class="mdi mdi-plus-circle"></i>{% if is_bnb %}Add a stay{% else %}Add a property{% endif %}</a>
+      {% if show_rent %}
+        <a href="{% url 'tenant_add' %}"><i class="mdi mdi-account-plus"></i>Add a tenant</a>
+        <a href="{% url 'bill_create' %}"><i class="mdi mdi-receipt"></i>Send a bill</a>
+      {% endif %}
+      <a href="{% url 'schedule_view' %}"><i class="mdi mdi-calendar-check"></i>{% if is_bnb %}Stay enquiries{% else %}Viewing requests{% endif %}</a>
+      {% if public_url %}<a href="{% url 'home:owner_portfolio' request.user.username %}"><i class="mdi mdi-web"></i>My public page</a>{% endif %}
+    </div>
+
+    {% if steps_left %}
+    <div class="card grid-margin" style="border-left:4px solid #d9a21b"><div class="card-body">
+      <h4 class="card-title">Finish setting up ({{ steps_left }} left)</h4>
+      {% for label, done, url in steps %}
+        <div class="db-step{% if done %} done{% endif %}">
+          <i class="mdi {% if done %}mdi-check-circle text-success{% else %}mdi-circle-outline{% endif %}"></i>
+          {% if done %}{{ label }}{% else %}<a href="{{ url }}">{{ label }}</a>{% endif %}
+        </div>
+      {% endfor %}
+    </div></div>
+    {% endif %}
+
     <div class="row">
-      <div class="col-xl-3 col-sm-6 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <div class="row">
-              <div class="col-9">
-                <div class="d-flex align-items-center align-self-start">
-                  <h3 class="mb-0">{{ potential_growth_value }}</h3>
-                  <p class="text-success ms-2 mb-0 font-weight-medium">{{ potential_growth_percent }}</p>
-                </div>
-              </div>
-              <div class="col-3">
-                <div class="icon icon-box-success"><span class="mdi mdi-trending-up icon-item"></span></div>
-              </div>
-            </div>
-            <h6 class="text-muted font-weight-normal">Potential growth</h6>
-          </div>
-        </div>
-      </div>
-      <div class="col-xl-3 col-sm-6 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <div class="row">
-              <div class="col-9">
-                <div class="d-flex align-items-center align-self-start">
-                  <h3 class="mb-0">{{ revenue_current_value }}</h3>
-                  <p class="text-success ms-2 mb-0 font-weight-medium">{{ revenue_current_percent }}</p>
-                </div>
-              </div>
-              <div class="col-3">
-                <div class="icon icon-box-primary"><span class="mdi mdi-cash-multiple icon-item"></span></div>
-              </div>
-            </div>
-            <h6 class="text-muted font-weight-normal">Revenue current</h6>
-          </div>
-        </div>
-      </div>
-      <div class="col-xl-3 col-sm-6 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <div class="row">
-              <div class="col-9">
-                <div class="d-flex align-items-center align-self-start">
-                  <h3 class="mb-0">{{ daily_income_value }}</h3>
-                  <p class="{{ daily_income_class }} ms-2 mb-0 font-weight-medium">{{ daily_income_percent }}</p>
-                </div>
-              </div>
-              <div class="col-3">
-                <div class="icon icon-box-{% if daily_income_growth >= 0 %}success{% else %}danger{% endif %}">
-                  <span class="mdi mdi-{% if daily_income_growth >= 0 %}trending-up{% else %}trending-down{% endif %} icon-item"></span>
-                </div>
-              </div>
-            </div>
-            <h6 class="text-muted font-weight-normal">Daily income</h6>
-          </div>
-        </div>
-      </div>
-      <div class="col-xl-3 col-sm-6 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <div class="row">
-              <div class="col-9">
-                <div class="d-flex align-items-center align-self-start">
-                  <h3 class="mb-0">{{ expense_current_value }}</h3>
-                  <p class="text-success ms-2 mb-0 font-weight-medium">{{ expense_current_percent }}</p>
-                </div>
-              </div>
-              <div class="col-3">
-                <div class="icon icon-box-warning"><span class="mdi mdi-wallet-outline icon-item"></span></div>
-              </div>
-            </div>
-            <h6 class="text-muted font-weight-normal">Expense current</h6>
-          </div>
-        </div>
-      </div>
+      <div class="col-xl-3 col-6 grid-margin stretch-card"><div class="card"><a class="card-body db-num" href="{% url 'property_list' %}">
+        <h3>{{ listing_count }}</h3><span class="text-muted">{% if is_bnb %}Stays{% else %}Listings{% endif %} · {{ available_count }} available</span>
+      </a></div></div>
+      <div class="col-xl-3 col-6 grid-margin stretch-card"><div class="card"><a class="card-body db-num" href="{% url 'schedule_view' %}">
+        <h3>{{ enquiry_count }}</h3><span class="text-muted">Waiting for your reply</span>
+      </a></div></div>
+      {% if show_rent %}
+      <div class="col-xl-3 col-6 grid-margin stretch-card"><div class="card"><a class="card-body db-num" href="{% url 'tenant_list' %}">
+        <h3>{{ revenue_current_value }}</h3><span class="text-muted">Collected this month · {{ tenant_count }} tenant{{ tenant_count|pluralize }}</span>
+      </a></div></div>
+      <div class="col-xl-3 col-6 grid-margin stretch-card"><div class="card"><a class="card-body db-num" href="{% url 'bill_list' %}">
+        <h3>KSh {{ owed_total|floatformat:0|intcomma }}</h3><span class="text-muted">Overdue</span>
+      </a></div></div>
+      {% endif %}
     </div>
 
-    <!-- ── Charts ── -->
     <div class="row">
-      <div class="col-lg-6 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <h4 class="card-title">Revenue Trend <span class="text-muted" style="font-size:0.75rem;font-weight:400;">Last 7 days</span></h4>
-            <canvas id="lineChart" style="height:250px"></canvas>
-          </div>
-        </div>
-      </div>
-      <div class="col-lg-6 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <h4 class="card-title">Properties by Type</h4>
-            <canvas id="barChart" style="height:230px"></canvas>
-          </div>
-        </div>
-      </div>
-    </div>
+      {% if show_rent and to_confirm %}
+      <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+        <h4 class="card-title">Payments to confirm ({{ to_confirm_count }})</h4>
+        {% for p in to_confirm %}
+          <div class="db-row"><div>{{ p.user.get_full_name|default:p.user.username }}<br><small class="text-muted">{{ p.bill.description }} · {{ p.transaction_id }}</small></div><strong>KSh {{ p.amount|floatformat:0|intcomma }}</strong></div>
+        {% endfor %}
+        <a class="btn btn-primary btn-sm mt-2" href="{% url 'tenant_list' %}">Review</a>
+      </div></div></div>
+      {% endif %}
+      {% if show_rent and overdue_bills %}
+      <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+        <h4 class="card-title">Late payments</h4>
+        {% for bill in overdue_bills %}
+          <div class="db-row"><div>{{ bill.user.get_full_name|default:bill.user.username|default:bill.property.title }}<br><small class="text-muted">{{ bill.description }} · due {{ bill.due_date|date:"j M" }}</small></div><strong class="text-danger">KSh {{ bill.amount|floatformat:0|intcomma }}</strong></div>
+        {% endfor %}
+      </div></div></div>
+      {% endif %}
 
-    <!-- ── Transactions + Recent Properties ── -->
-    <div class="row">
-      <div class="col-md-4 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <h4 class="card-title">Transaction History</h4>
-            <div class="position-relative">
-              <div class="daoughnutchart-wrapper">
-                <canvas id="transaction-history" class="transaction-chart"></canvas>
-              </div>
-              <div class="custom-value">{{ total_transactions_value }} <span>Total</span></div>
-            </div>
-            {% for transaction in recent_transactions %}
-            <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--border);">
-              <div>
-                <h6 class="mb-0" style="font-size:0.85rem;">{{ transaction.description }}</h6>
-                <p class="text-muted mb-0" style="font-size:0.75rem;">{{ transaction.date }}</p>
-              </div>
-              <h6 class="font-weight-bold mb-0" style="font-size:0.85rem;">{{ transaction.amount }}</h6>
-            </div>
-            {% empty %}
-            <div class="text-center py-4">
-              <p class="text-muted mb-0" style="font-size:0.85rem;">No transactions yet</p>
-            </div>
-            {% endfor %}
-          </div>
-        </div>
-      </div>
-      <div class="col-md-8 grid-margin stretch-card">
-        <div class="card">
-          <div class="card-body">
-            <div class="d-flex flex-row justify-content-between align-items-start">
-              <h4 class="card-title mb-1">Recent Properties</h4>
-              <p class="text-muted mb-1" style="font-size:0.78rem;">Latest listings</p>
-            </div>
-            <div class="preview-list">
-              {% for project in open_projects %}
-              <div class="d-flex align-items-center py-3" style="border-bottom:1px solid var(--border);">
-                <div class="icon-box-primary me-3" style="flex-shrink:0;">
-                  <i class="mdi mdi-home-city-outline"></i>
-                </div>
-                <div class="flex-grow-1">
-                  <h6 class="mb-0" style="font-size:0.87rem;">{{ project.title }}</h6>
-                  <p class="text-muted mb-0" style="font-size:0.78rem;">{{ project.description }}</p>
-                </div>
-                <div class="text-end" style="flex-shrink:0;">
-                  <p class="text-muted mb-0" style="font-size:0.76rem;">{{ project.time_ago }}</p>
-                </div>
-              </div>
-              {% empty %}
-              <div class="text-center py-4">
-                <p class="text-muted mb-0" style="font-size:0.85rem;">No properties found</p>
-              </div>
-              {% endfor %}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+        <h4 class="card-title">{% if is_bnb %}New stay enquiries{% else %}New viewing requests{% endif %}</h4>
+        {% for v in enquiries %}
+          <div class="db-row"><div>{{ v.full_name }} · <a href="tel:{{ v.phone_number }}">{{ v.phone_number }}</a><br><small class="text-muted">{{ v.property.title }} · {{ v.preferred_date|date:"j M" }}</small></div>
+            <form method="post" action="{% url 'confirm_viewing' v.pk %}">{% csrf_token %}<button class="btn btn-sm btn-success">Confirm</button></form></div>
+        {% empty %}<p class="text-muted mb-0">Nothing waiting.</p>{% endfor %}
+        {% if unread_messages %}<a class="btn btn-outline-primary btn-sm mt-2" href="{% url 'analytics:direct_contact' %}">{{ unread_messages }} new message{{ unread_messages|pluralize }}</a>{% endif %}
+      </div></div></div>
 
-    <!-- ── Secondary stat row ── -->
-    <div class="row">
-      <div class="col-sm-4 grid-margin">
-        <div class="card">
-          <div class="card-body">
-            <h5>Revenue</h5>
-            <div class="row">
-              <div class="col-8 col-sm-12 col-xl-8 my-auto">
-                <div class="d-flex d-sm-block d-md-flex align-items-center">
-                  <h2 class="mb-0">{{ revenue_value }}</h2>
-                  <p class="text-success ms-2 mb-0 font-weight-medium">{{ revenue_bottom_percent }}</p>
-                </div>
-                <h6 class="text-muted font-weight-normal">Since last month</h6>
-              </div>
-              <div class="col-4 col-sm-12 col-xl-4 text-center text-xl-end">
-                <i class="icon-lg mdi mdi-chart-line text-primary"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-4 grid-margin">
-        <div class="card">
-          <div class="card-body">
-            <h5>Sales</h5>
-            <div class="row">
-              <div class="col-8 col-sm-12 col-xl-8 my-auto">
-                <div class="d-flex d-sm-block d-md-flex align-items-center">
-                  <h2 class="mb-0">{{ sales_value }}</h2>
-                  <p class="text-success ms-2 mb-0 font-weight-medium">{{ sales_bottom_percent }}</p>
-                </div>
-                <h6 class="text-muted font-weight-normal">Since last month</h6>
-              </div>
-              <div class="col-4 col-sm-12 col-xl-4 text-center text-xl-end">
-                <i class="icon-lg mdi mdi-handshake-outline text-danger"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-4 grid-margin">
-        <div class="card">
-          <div class="card-body">
-            <h5>Purchase</h5>
-            <div class="row">
-              <div class="col-8 col-sm-12 col-xl-8 my-auto">
-                <div class="d-flex d-sm-block d-md-flex align-items-center">
-                  <h2 class="mb-0">{{ purchase_value }}</h2>
-                  <p class="{{ purchase_class }} ms-2 mb-0 font-weight-medium">{{ purchase_bottom_percent }}</p>
-                </div>
-                <h6 class="text-muted font-weight-normal">Since last month</h6>
-              </div>
-              <div class="col-4 col-sm-12 col-xl-4 text-center text-xl-end">
-                <i class="icon-lg mdi mdi-cart-outline text-success"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <div class="col-lg-6 grid-margin stretch-card"><div class="card"><div class="card-body">
+        <h4 class="card-title">{% if is_bnb %}My stays{% else %}My properties{% endif %}</h4>
+        {% for p in recent_listings %}
+          <div class="db-row"><div><a href="{% url 'property_edit' p.pk %}">{{ p.title|truncatechars:40 }}</a><br><small class="text-muted">{{ p.price_label }} · {{ p.get_status_display }}</small></div>
+            {% if show_rent and p.listing_type == 'rent' %}<a class="btn btn-sm btn-outline-primary" href="{% url 'tenant_add_for_property' p.pk %}">Add tenant</a>{% endif %}</div>
+        {% empty %}<p class="text-muted mb-0">Nothing listed yet.</p>{% endfor %}
+      </div></div></div>
 
+      {% if public_url %}
+      <div class="col-12 grid-margin"><div class="card"><div class="card-body">
+        <h4 class="card-title">Share your public page</h4>
+        <div class="input-group">
+          <input class="form-control" id="db-url" readonly value="{{ public_url }}" aria-label="Your public page address">
+          <button type="button" class="btn btn-outline-primary" id="db-copy">Copy</button>
+          <a class="btn btn-success" target="_blank" rel="noopener" href="https://wa.me/?text={{ public_url|urlencode:'' }}"><i class="mdi mdi-whatsapp"></i> Share</a>
+          <a class="btn btn-outline-secondary" href="{% url 'owner_qr_card' %}">QR card</a>
+        </div>
+      </div></div></div>
+      {% endif %}
+    </div>
   </div>
-  <!-- content-wrapper ends -->
-  <footer class="footer">
-    <div class="d-sm-flex justify-content-center justify-content-sm-between">
-      <span class="text-muted text-center text-sm-left d-block d-sm-inline-block">Copyright © 2023 <a href="https://www.blackcodelab.com/" target="_blank">BlackCodeLabs</a>. All rights reserved.</span>
-      <span class="text-muted float-none float-sm-end d-block mt-1 mt-sm-0 text-center">Hand-crafted &amp; made with <i class="mdi mdi-heart text-danger"></i></span>
-    </div>
-  </footer>
 </div>
-
 <script>
-(function () {
-  function cssVar(name) {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  }
-
-  function freshChart(canvasId, config) {
-    var canvas = document.getElementById(canvasId);
-    if (!canvas || typeof Chart === 'undefined') return null;
-    var existing = Chart.getChart(canvas);
-    if (existing) existing.destroy();
-    return new Chart(canvas.getContext('2d'), config);
-  }
-
-  function hexToRgba(hex, alpha) {
-    var h = hex.replace('#', '');
-    var r = parseInt(h.substring(0, 2), 16), g = parseInt(h.substring(2, 4), 16), b = parseInt(h.substring(4, 6), 16);
-    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
-  }
-
-  function renderCharts() {
-    var primary = cssVar('--primary') || '#1f8a57';
-    var bg = cssVar('--bg') || '#f5f8f6';
-    var gridColor = cssVar('--border') || 'rgba(10,33,23,0.10)';
-    var tickColor = cssVar('--text-muted') || '#4d6157';
-
-    Chart.defaults.color = tickColor;
-    Chart.defaults.borderColor = gridColor;
-    Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-
-    freshChart('lineChart', {
-      type: 'line',
-      data: {
-        labels: {{ line_chart_labels|safe }},
-        datasets: [{
-          label: "Revenue (KES)",
-          data: {{ line_chart_data|safe }},
-          backgroundColor: hexToRgba(primary, 0.15),
-          borderColor: primary,
-          borderWidth: 2.5,
-          pointBackgroundColor: primary,
-          pointBorderColor: bg,
-          pointBorderWidth: 2,
-          pointRadius: 4,
-          tension: 0.4,
-          fill: true
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: { legend: { position: 'top' } },
-        scales: {
-          y: { beginAtZero: true, grid: { color: gridColor }, ticks: { callback: function(v){ return 'KES ' + v.toLocaleString(); } } },
-          x: { grid: { display: false } }
-        }
-      }
-    });
-
-    freshChart('barChart', {
-      type: 'bar',
-      data: {
-        labels: {{ bar_chart_labels|safe }},
-        datasets: [{
-          label: 'Number of Properties',
-          data: {{ bar_chart_data|safe }},
-          backgroundColor: primary,
-          borderRadius: 6,
-          maxBarThickness: 36
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: gridColor } },
-          x: { grid: { display: false } }
-        }
-      }
-    });
-
-    freshChart('transaction-history', {
-      type: 'doughnut',
-      data: {
-        labels: {{ doughnut_labels|safe }},
-        datasets: [{
-          data: {{ doughnut_data|safe }},
-          // The palette's 5 greens don't give a 6-slice doughnut legend
-          // enough distinct hues to stay legible, so amber/cyan/violet/pink
-          // fill the remaining slots as clearly-distinct categorical colors
-          // - same approach already used for danger/warning states elsewhere.
-          backgroundColor: [primary, cssVar('--success') || '#22C55E', '#F59E0B', '#289e63', '#a1e4c2', '#F472B6'],
-          borderWidth: 0
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        cutout: '70%',
-        plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
-        }
-      }
-    });
-  }
-
-  window.addEventListener('load', renderCharts);
-  // Re-render with the new theme's colors immediately on toggle, instead of
-  // only picking up the change after a manual page reload.
-  document.addEventListener('2hame:theme-changed', renderCharts);
-})();
+  var copy = document.getElementById('db-copy');
+  if (copy) copy.addEventListener('click', function () {
+    navigator.clipboard.writeText(document.getElementById('db-url').value).then(function () { copy.textContent = 'Copied'; });
+  });
 </script>
-
 {% endblock content %}

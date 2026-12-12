@@ -416,7 +416,7 @@ class Command(BaseCommand):
 
                 for _ in range(num_bookings):
                     client = random.choice(clients)
-                    check_in = timezone.now().date() + timedelta(days=random.randint(1, 60))
+                    check_in = timezone.localdate() + timedelta(days=random.randint(1, 60))
                     check_out = check_in + timedelta(days=random.randint(1, 14))
                     nights = (check_out - check_in).days
 
@@ -450,7 +450,7 @@ class Command(BaseCommand):
         for property in properties[:50]:  # Create contracts for first 50 properties
             if random.choice([True, False]):
                 client = random.choice(clients)
-                start_date = timezone.now().date()
+                start_date = timezone.localdate()
                 end_date = start_date + timedelta(days=random.randint(90, 730))
 
                 # Find the client that matches the property owner

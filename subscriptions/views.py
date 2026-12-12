@@ -1,6 +1,7 @@
 # apps/subscriptions/views.py
 import json
 import logging
+import re
 
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, View
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -14,7 +15,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .models import SubscriptionPlan, Offer, OfferClaim, OwnerSubscription, SubscriptionPayment, BillingPeriod, add_months
 from .forms import OfferForm, SubscriptionPlanForm
-from .mpesa import initiate_subscription_stk_push, apply_result_code, query_stk_status
+from .mpesa import initiate_subscription_stk_push, handle_callback, query_stk_status, valid_callback_token
 
 logger = logging.getLogger('mpesa')
 
@@ -54,6 +55,9 @@ class SettingsView(LoginRequiredMixin, View):
 
 
 class ClaimOfferView(LoginRequiredMixin, View):
+    """Free offers are claimed here. Priced offers are only granted after the
+    M-Pesa payment is confirmed (OfferPayView)."""
+
     def post(self, request, pk):
         offer = get_object_or_404(Offer, pk=pk)
 
@@ -65,7 +69,11 @@ class ClaimOfferView(LoginRequiredMixin, View):
             messages.error(request, 'Sorry, this offer is no longer available.')
             return redirect('subscriptions:settings')
 
-        OfferClaim.objects.create(offer=offer, user=request.user)
+        if offer.amount and offer.amount > 0:
+            messages.error(request, 'This offer is paid - use "Pay with M-Pesa".')
+            return redirect('subscriptions:settings')
+
+        OfferClaim.objects.get_or_create(offer=offer, user=request.user)
 
         subscription = get_or_create_subscription(request.user)
         now = timezone.now()
@@ -157,9 +165,12 @@ class PlanUpdateView(LoginRequiredMixin, SuperuserRequiredMixin, UpdateView):
 # M-Pesa Daraja STK Push - subscription payments only
 # ---------------------------------------------------------------------------
 
+SAFARICOM_NUMBER = re.compile(r'^254[17]\d{8}$')
+
+
 def normalize_phone(raw):
     """Safaricom wants 2547XXXXXXXX / 2541XXXXXXXX - no '+', no leading 0."""
-    phone = str(raw or '').strip().replace(' ', '')
+    phone = re.sub(r'[\s\-()]', '', str(raw or ''))
     if phone.startswith('0'):
         phone = '254' + phone[1:]
     elif phone.startswith('+254'):
@@ -167,87 +178,91 @@ def normalize_phone(raw):
     return phone
 
 
+def _start_stk(request, amount, **item):
+    """Create the payment record and send the prompt. The price always comes
+    from our own plan/offer row, never from the browser."""
+    try:
+        payload = json.loads(request.body or '{}')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        payload = request.POST
+    if not hasattr(payload, 'get'):
+        payload = {}
+
+    phone = normalize_phone(payload.get('phone_number'))
+    if not SAFARICOM_NUMBER.match(phone):
+        return JsonResponse({'success': False, 'error': 'Enter a valid Safaricom number.'}, status=400)
+
+    # One prompt at a time: stops double charges from double clicks.
+    just_now = timezone.now() - timezone.timedelta(seconds=45)
+    if SubscriptionPayment.objects.filter(
+        user=request.user, status=SubscriptionPayment.STATUS_PENDING, created_at__gte=just_now,
+    ).exists():
+        return JsonResponse(
+            {'success': False, 'error': 'A payment prompt is already on its way. Check your phone.'}, status=409,
+        )
+
+    payment = SubscriptionPayment.objects.create(user=request.user, amount=amount, phone_number=phone, **item)
+    logger.info("payment=%s created: user=%s amount=%s", payment.id, request.user.id, amount)
+
+    if initiate_subscription_stk_push(payment):
+        return JsonResponse({
+            'success': True,
+            'message': 'STK push sent — check your phone.',
+            'payment_id': payment.id,
+        })
+    # The detailed reason is in mpesa.log and on the payment record.
+    return JsonResponse(
+        {'success': False, 'error': 'M-Pesa could not start the payment. Please try again in a moment.'}, status=502,
+    )
+
+
 class SubscribeInitiateView(LoginRequiredMixin, View):
-    """User-triggered: start an STK push for a plan. Rate-limited by being
-    login-required (one push per authenticated user's own click) - the
-    callback below is server-to-server from Safaricom and is NOT
-    rate-limited the same way."""
+    """User-triggered: start an STK push for a plan."""
 
     def post(self, request, pk):
         plan = get_object_or_404(SubscriptionPlan, pk=pk, is_active=True)
         if plan.billing_period == BillingPeriod.FREE or not plan.price:
-            messages.info(request, "That plan doesn't require payment.")
-            return redirect('subscriptions:settings')
+            return JsonResponse({'success': False, 'error': "That plan doesn't require payment."}, status=400)
+        return _start_stk(request, plan.price, plan=plan)
 
-        try:
-            payload = json.loads(request.body or '{}')
-        except json.JSONDecodeError:
-            payload = request.POST
 
-        phone = normalize_phone(payload.get('phone_number'))
-        if not phone.startswith(('2547', '2541', '2540', '2546')):
-            return JsonResponse({'success': False, 'error': 'Enter a valid Safaricom number.'}, status=400)
+class OfferPayView(LoginRequiredMixin, View):
+    """Pay for a priced offer; access is granted when the payment confirms."""
 
-        payment = SubscriptionPayment.objects.create(
-            user=request.user, plan=plan, amount=plan.price, phone_number=phone,
-        )
-        logger.info(
-            "payment=%s created: user=%s plan=%s amount=%s phone=%s",
-            payment.id, request.user.id, plan.id, plan.price, phone,
-        )
-
-        if initiate_subscription_stk_push(payment):
-            return JsonResponse({
-                'success': True,
-                'message': 'STK push sent — check your phone.',
-                'payment_id': payment.id,
-            })
-
-        payment.refresh_from_db()
-        return JsonResponse(
-            {'success': False, 'error': payment.result_desc or 'Failed to initiate payment'}, status=500,
-        )
+    def post(self, request, pk):
+        offer = get_object_or_404(Offer, pk=pk, is_active=True)
+        if offer.has_been_claimed_by(request.user) or not offer.is_claimable() or offer.amount <= 0:
+            return JsonResponse({'success': False, 'error': 'This offer is no longer available to you.'}, status=400)
+        return _start_stk(request, offer.amount, offer=offer)
 
 
 @method_decorator(csrf_exempt, name='dispatch')
 class SubscriptionCallbackView(View):
-    """Server-to-server from Safaricom - always returns HTTP 200 with a
-    ResultCode, even on error, since Safaricom's retry logic reacts badly
-    to a raw 500 or a non-JSON response."""
+    """Server-to-server from Safaricom. CSRF can't apply, so the URL itself
+    carries a per-payment secret, and handle_callback() still confirms any
+    success with Safaricom before accepting it."""
 
-    def post(self, request, *args, **kwargs):
+    def post(self, request, pk, token):
+        if not valid_callback_token(pk, token):
+            logger.warning("Callback with a bad token for payment=%s", pk)
+            return JsonResponse({'ResultCode': 1, 'ResultDesc': 'Rejected'}, status=403)
         try:
             callback_data = json.loads(request.body or '{}')
-            stk = callback_data.get('Body', {}).get('stkCallback', {})
-            checkout_request_id = stk.get('CheckoutRequestID')
-            result_code = stk.get('ResultCode')
-            result_desc = stk.get('ResultDesc', '')
-
-            logger.info(
-                "Callback received: checkout_request_id=%s result_code=%s result_desc=%r",
-                checkout_request_id, result_code, result_desc,
-            )
-
-            if not checkout_request_id:
-                logger.error("Callback missing CheckoutRequestID: %s", callback_data)
-                return JsonResponse({'ResultCode': 1, 'ResultDesc': 'Missing CheckoutRequestID'})
-
-            try:
-                payment = SubscriptionPayment.objects.get(checkout_request_id=checkout_request_id)
-            except SubscriptionPayment.DoesNotExist:
-                logger.error("SubscriptionPayment not found for %s", checkout_request_id)
+            stk = callback_data['Body']['stkCallback']
+            payment = SubscriptionPayment.objects.get(pk=pk)
+            if stk.get('CheckoutRequestID') != payment.checkout_request_id or not payment.checkout_request_id:
+                logger.error("payment=%s: callback for a different CheckoutRequestID", pk)
                 return JsonResponse({'ResultCode': 1, 'ResultDesc': 'Transaction Not Found'})
-
-            # apply_result_code() itself is idempotent (checks payment is
-            # still pending before doing anything), which is what actually
-            # guards against Safaricom's callback retries double-processing
-            # a payment - not this view.
-            apply_result_code(payment, result_code, result_desc, callback_data=callback_data, source='callback')
+            logger.info("payment=%s: callback result_code=%s result_desc=%r",
+                        pk, stk.get('ResultCode'), stk.get('ResultDesc'))
+            handle_callback(payment, callback_data)
             return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Success'})
-
-        except Exception as e:
-            logger.error("Subscription M-Pesa callback error: %s", str(e))
-            return JsonResponse({'ResultCode': 1, 'ResultDesc': f'Error: {str(e)}'})
+        except (ValueError, KeyError, TypeError, AttributeError, SubscriptionPayment.DoesNotExist):
+            logger.error("payment=%s: unreadable callback", pk)
+            return JsonResponse({'ResultCode': 1, 'ResultDesc': 'Invalid request'}, status=400)
+        except Exception:
+            logger.exception("payment=%s: callback processing failed", pk)
+            return JsonResponse({'ResultCode': 1, 'ResultDesc': 'Temporary error'}, status=500)
 
 
 class SubscriptionPaymentStatusView(LoginRequiredMixin, View):
@@ -269,7 +284,7 @@ class SubscriptionPaymentStatusView(LoginRequiredMixin, View):
 
         if payment.status == SubscriptionPayment.STATUS_PENDING:
             age = (timezone.now() - payment.created_at).total_seconds()
-            if age >= self.RECONCILE_AFTER_SECONDS:
+            if age >= self.RECONCILE_AFTER_SECONDS or payment.callback_payload:
                 query_stk_status(payment)
                 payment.refresh_from_db()
 

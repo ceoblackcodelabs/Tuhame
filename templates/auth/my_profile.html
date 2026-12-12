@@ -49,8 +49,8 @@
 
 <div class="page-hero">
   <div class="container">
-    <h1>{% icon "neighborhood" %} My Profile <b>{% if profile.current_property %}{{ profile.current_property.title }}{% else %}No Property Assigned{% endif %}</b></h1>
-    <p>My Current Home</p>
+    <h1>{% icon "neighborhood" %} My Profile <b>{{ profile.get_full_name|default:user.username }}</b></h1>
+    <p>{% if tenancy %}Tenant at {{ tenancy.property.title }}{% else %}Your account{% endif %}</p>
   </div>
 </div>
 {% if user.email and not profile.is_email_verified %}
@@ -94,9 +94,10 @@
                 {% icon "home" %} My Owner QR Card
               </a>
             {% elif profile.verification_status == 'pending' %}
-              <div class="profile-verified" style="color:#D97706;">{% icon "hourglass" %} Verification Pending</div>
+              <a href="{% url 'dashboard' %}" class="btn btn-sm" style="margin-top:0.75rem;width:100%;justify-content:center;background:var(--primary);color:#fff;">{% icon "bar-chart" %} Go to Dashboard</a>
+              <div class="profile-verified" style="color:#D97706;">{% icon "hourglass" %} Verified badge pending</div>
               <p style="font-size:0.78rem;color:var(--gray-400);margin-top:0.35rem;">
-                We're reviewing your request to become a property owner. This usually takes 1-2 business days.
+                You can list and manage right away. We're reviewing your verified badge. This usually takes 1-2 business days.
               </p>
             {% elif profile.verification_status == 'rejected' %}
               <div class="profile-verified" style="color:#DC2626;">{% icon "close" %} Verification Rejected</div>
@@ -139,7 +140,7 @@
               <form method="post" action="{% url 'request_owner_verification' %}" id="mover-verify-form" style="display:none;">{% csrf_token %}</form>
             {% endif %}
           {% else %}
-            <div class="profile-verified">{% icon "search-detail" %} House Hunter</div>
+            <div class="profile-verified">{% if tenancy %}{% icon "card" %} Tenant {{ tenancy.number }}{% else %}{% icon "search-detail" %} House Hunter{% endif %}</div>
           {% endif %}
 
           <a href="{% url 'edit_profile' %}" class="btn btn-outline-dark btn-sm" style="margin-top:1rem;width:100%;justify-content:center;">{% icon "pencil" %} Edit Profile</a>
@@ -151,15 +152,14 @@
         <div class="profile-nav-item active" data-section="overview" onclick="switchTab('overview')">
           <span class="icon">{% icon "bar-chart" %}</span> Overview
         </div>
-        <div class="profile-nav-item" data-section="residence" onclick="switchTab('residence')">
-          <span class="icon">{% icon "home" %}</span> My Residence
-        </div>
+        {% if has_digital_id %}
         <div class="profile-nav-item" data-section="qr" onclick="switchTab('qr')">
-          <span class="icon">{% icon "mobile" %}</span> Digital ID & QR
+          <span class="icon">{% icon "mobile" %}</span> My ID &amp; QR
         </div>
-        <div class="profile-nav-item" data-section="rent" onclick="switchTab('rent')">
-          <span class="icon">{% icon "card" %}</span> Rent & Bills
-        </div>
+        {% endif %}
+        <a class="profile-nav-item" href="{% url 'my_home' %}" style="text-decoration:none;color:inherit;">
+          <span class="icon">{% icon "card" %}</span> My home &amp; rent
+        </a>
         <div class="profile-nav-item" data-section="saved" onclick="switchTab('saved')">
           <span class="icon">{% icon "heart" %}</span> Saved Properties
         </div>
@@ -178,404 +178,71 @@
       <!-- OVERVIEW -->
       <div id="overview" class="profile-section">
         <h2 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:0.25rem;">Welcome back, {{ profile.get_full_name|default:user.username }} {% icon "wave" %}</h2>
-        <p style="color:var(--gray-400);margin-bottom:1.5rem;font-size:0.9rem;">Here's a snapshot of your 2Hame dashboard</p>
+        <p style="color:var(--gray-400);margin-bottom:1.5rem;font-size:0.9rem;">Your account at a glance</p>
+
+        {% if tenancy %}
+          <div class="dashboard-card">
+            <div class="dashboard-card-title">{% icon "home" %} My home</div>
+            <div style="font-weight:700;">{{ tenancy.property.title }}{% if tenancy.unit %} · unit {{ tenancy.unit }}{% endif %}</div>
+            <div style="color:var(--gray-500);font-size:0.875rem;margin-bottom:0.75rem;">{{ tenancy.property.place }} · Tenant number {{ tenancy.number }}</div>
+            <a class="btn btn-primary btn-sm" href="{% url 'my_home' %}">{% icon "card" %} My bills &amp; tenant ID</a>
+          </div>
+        {% elif profile.role == 'owner' %}
+          <div class="dashboard-card">
+            <div class="dashboard-card-title">{% icon "home" %} Your properties</div>
+            <p style="color:var(--gray-500);font-size:0.875rem;">List a place, answer enquiries and collect rent from your dashboard.</p>
+            <a class="btn btn-primary btn-sm" href="{% url 'dashboard' %}">Open dashboard</a>
+            <a class="btn btn-outline-dark btn-sm" href="{% url 'add_property' %}" style="color:var(--gray-700);border-color:var(--gray-300);">Add a listing</a>
+          </div>
+        {% else %}
+          <div class="dashboard-card">
+            <div class="dashboard-card-title">{% icon "home" %} Renting a place?</div>
+            <p style="color:var(--gray-500);font-size:0.875rem;">When your landlord records you as their tenant, your tenant number, ID and bills appear here.</p>
+            <a class="btn btn-primary btn-sm" href="{% url 'my_home' %}">My home &amp; rent</a>
+            <a class="btn btn-outline-dark btn-sm" href="{% url 'become_lister' %}" style="color:var(--gray-700);border-color:var(--gray-300);">List a property</a>
+          </div>
+        {% endif %}
 
         <div class="stat-cards-grid">
-          <div class="stat-card">
-            <div class="stat-card-value">KES {% if profile.current_property %}{{ profile.current_property.price }}{% else %}0{% endif %}</div>
-            <div class="stat-card-label">Monthly Rent</div>
-          </div>
           <div class="stat-card">
             <div class="stat-card-value">{{ saved_properties_count|default:"0" }}</div>
             <div class="stat-card-label">Saved Properties</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-value">{{ total_moves|default:"0" }}</div>
-            <div class="stat-card-label">Homes Lived In</div>
-          </div>
-        </div>
-
-        <!-- Current Home -->
-        <div class="dashboard-card">
-          <div class="dashboard-card-title">{% icon "home" %} Current Residence</div>
-          <div style="display:flex;gap:1.25rem;align-items:flex-start;flex-wrap:wrap;">
-            <div style="width:140px;height:100px;border-radius:var(--radius);overflow:hidden;flex-shrink:0;">
-              {% if profile.current_property and profile.current_property.main_image %}
-                <div style="width:100%;height:100%;background-image:url('{{ profile.current_property.main_image.url }}');background-size:cover;background-position:center;"></div>
-              {% else %}
-                <div style="width:100%;height:100%;background-image:url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=400&auto=format&fit=crop&q=80');background-size:cover;background-position:center;"></div>
-              {% endif %}
-            </div>
-            <div style="flex:1;">
-              {% if profile.current_property %}
-                <div style="font-weight:700;font-size:1rem;color:var(--gray-900);margin-bottom:0.5rem;">{{ profile.current_property.title }}</div>
-                <div style="font-size:0.875rem;color:var(--gray-500);margin-bottom:0.25rem;">{% icon "map-pin" %} {{ profile.current_property.address }}, {{ profile.current_property.city }}</div>
-                <div style="font-size:0.875rem;color:var(--gray-500);margin-bottom:0.75rem;">{% icon "construction" %} House No. {{ profile.current_property.slug|upper }}</div>
-                <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-                  <span class="tag">{% icon "calendar" %} Move-in: {{ profile.moved_in_date|date:"M Y"|default:"N/A" }}</span>
-                  <span class="tag">{% icon "clipboard" %} {% if profile.current_property.minimum_lease_days %}{{ profile.current_property.minimum_lease_days|divisibleby:30|yesno:"Monthly,Yearly" }}{% else %}Monthly{% endif %}</span>
-                </div>
-              {% else %}
-                <div style="font-weight:700;font-size:1rem;color:var(--gray-400);">No current property assigned</div>
-                <div style="font-size:0.875rem;color:var(--gray-400);">Browse properties to find your next home</div>
-              {% endif %}
-            </div>
-          </div>
-          <hr class="divider" />
-          <div class="residence-meta-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
-            <div>
-              <div style="font-size:0.78rem;color:var(--gray-400);margin-bottom:0.25rem;">Landlord</div>
-              {% if profile.current_property and profile.current_property.owner %}
-                <div style="font-weight:600;font-size:0.875rem;">{{ profile.current_property.owner.get_full_name|default:profile.current_property.owner.username }}</div>
-                <div style="font-size:0.8rem;color:var(--primary);">{% icon "phone" %} {{ profile.current_property.owner.profile.phone_number|default:"Not set" }}</div>
-              {% else %}
-                <div style="font-weight:600;font-size:0.875rem;">N/A</div>
-              {% endif %}
-            </div>
-            <div>
-              <div style="font-size:0.78rem;color:var(--gray-400);margin-bottom:0.25rem;">Next Rent Due</div>
-              <div style="font-weight:600;font-size:0.875rem;color:#a16207;">July 1, 2025</div>
-              <div style="font-size:0.8rem;color:var(--gray-400);">in 17 days</div>
-            </div>
-            <div>
-              <div style="font-size:0.78rem;color:var(--gray-400);margin-bottom:0.25rem;">Lease Status</div>
-              <div class="bill-status paid">{% icon "check" %} Active</div>
-            </div>
+            <div class="stat-card-value">{{ move_history|length }}</div>
+            <div class="stat-card-label">Recent moves</div>
           </div>
         </div>
 
         <!-- Quick Actions -->
         <div class="dashboard-card">
-          <div class="dashboard-card-title">{% icon "zap" %} Quick Actions</div>
-          <div class="quick-actions-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.875rem;">
-            <button class="btn btn-outline-dark btn-sm" style="flex-direction:column;gap:0.35rem;height:70px;border-radius:var(--radius);" onclick="switchTab('rent')">
-              <span style="font-size:1.3rem;">{% icon "card" %}</span>Pay Rent
-            </button>
-            <button class="btn btn-outline-dark btn-sm" style="flex-direction:column;gap:0.35rem;height:70px;border-radius:var(--radius);" onclick="switchTab('qr')">
-              <span style="font-size:1.3rem;">{% icon "mobile" %}</span>My QR ID
-            </button>
-            <button class="btn btn-outline-dark btn-sm" style="flex-direction:column;gap:0.35rem;height:70px;border-radius:var(--radius);" onclick="switchTab('planner')">
-              <span style="font-size:1.3rem;">{% icon "package" %}</span>Planner
-            </button>
-            <a href="{% url 'home:properties' %}" class="btn btn-primary btn-sm" style="flex-direction:column;gap:0.35rem;height:70px;border-radius:var(--radius);">
-              <span style="font-size:1.3rem;">{% icon "search" %}</span>Browse
-            </a>
+          <div class="dashboard-card-title">Quick actions</div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <a href="{% url 'home:properties' %}" class="btn btn-primary btn-sm">Browse properties</a>
+            <button class="btn btn-outline-dark btn-sm" style="color:var(--gray-700);border-color:var(--gray-300);" onclick="switchTab('planner')">{% icon "package" %} Plan a move</button>
+            <a href="{% url 'home:services' %}" class="btn btn-outline-dark btn-sm" style="color:var(--gray-700);border-color:var(--gray-300);">Find a fundi</a>
           </div>
         </div>
       </div>
 
-      <!-- RESIDENCE -->
-      <div id="residence" class="profile-section" style="display:none;">
-        <h2 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:1.5rem;">{% icon "home" %} My Residence</h2>
-        <div class="dashboard-card">
-          <div style="display:flex;gap:1.5rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1.5rem;">
-            <div style="width:100%;max-width:300px;height:180px;border-radius:var(--radius-lg);overflow:hidden;">
-              {% if profile.current_property and profile.current_property.main_image %}
-                <div style="width:100%;height:100%;background-image:url('{{ profile.current_property.main_image.url }}');background-size:cover;"></div>
-              {% else %}
-                <div style="width:100%;height:100%;background-image:url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600&auto=format&fit=crop&q=80');background-size:cover;"></div>
-              {% endif %}
-            </div>
-            <div style="flex:1;">
-              {% if profile.current_property %}
-                <h3 style="font-size:1.15rem;margin-bottom:0.75rem;">{{ profile.current_property.title }}</h3>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;font-size:0.875rem;">
-                  <div><span style="color:var(--gray-400);">House Number</span><br/><strong>{{ profile.current_property.slug|upper }}</strong></div>
-                  <div><span style="color:var(--gray-400);">Floor</span><br/><strong>Floor {{ profile.current_property.floor_number }} of {{ profile.current_property.total_floors }}</strong></div>
-                  <div><span style="color:var(--gray-400);">Move-in Date</span><br/><strong>{{ profile.moved_in_date|date:"d M Y"|default:"N/A" }}</strong></div>
-                  <div><span style="color:var(--gray-400);">Property Type</span><br/><strong>{{ profile.current_property.get_property_type_display }}</strong></div>
-                  <div><span style="color:var(--gray-400);">Bedrooms</span><br/><strong>{{ profile.current_property.bedrooms }} Bedrooms</strong></div>
-                  <div><span style="color:var(--gray-400);">Bathrooms</span><br/><strong>{{ profile.current_property.bathrooms }} Bathrooms</strong></div>
-                </div>
-              {% else %}
-                <div style="text-align:center;padding:2rem 0;color:var(--gray-400);">
-                  <div style="font-size:3rem;margin-bottom:1rem;">{% icon "home" %}</div>
-                  <p>You don't have a current property assigned.</p>
-                  <a href="{% url 'home:properties' %}" class="btn btn-primary">Browse Properties</a>
-                </div>
-              {% endif %}
-            </div>
-          </div>
-          {% if profile.current_property and profile.current_property.owner %}
-            <hr class="divider" />
-            <div>
-              <strong style="font-size:0.875rem;">{% icon "phone" %} Landlord Contact</strong>
-              <div style="display:flex;align-items:center;gap:1rem;margin-top:0.75rem;flex-wrap:wrap;">
-                {% if profile.current_property.owner.profile.profile_picture %}
-                  <img src="{{ profile.current_property.owner.profile.profile_picture.url }}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;" alt="Landlord" />
-                {% else %}
-                  <div style="width:48px;height:48px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;">
-                    {{ profile.current_property.owner.get_full_name|slice:":1"|default:profile.current_property.owner.username|slice:":1"|upper }}
-                  </div>
-                {% endif %}
-                <div>
-                  <div style="font-weight:700;">{{ profile.current_property.owner.get_full_name|default:profile.current_property.owner.username }}</div>
-                  <div style="font-size:0.82rem;color:var(--gray-400);">Property Owner</div>
-                </div>
-                <div style="margin-left:auto;display:flex;gap:0.5rem;flex-wrap:wrap;">
-                  <button class="btn btn-sm" style="background:#f1fcf6;color:var(--primary);" onclick="profileToast('Calling {{ profile.current_property.owner.profile.phone_number|default:'landlord' }}…','📞')">{% icon "phone" %} Call</button>
-                  <button class="btn btn-sm" style="background:#F0FDF4;color:var(--accent-dark);" onclick="profileToast('Opening WhatsApp…','💬')">{% icon "message" %} WhatsApp</button>
-                  <button class="btn btn-sm" style="background:var(--gray-100);color:var(--gray-700);" onclick="profileToast('Opening email to {{ profile.current_property.owner.email }}…','✉️')">{% icon "mail" %} Email</button>
-                </div>
-              </div>
-            </div>
-          {% endif %}
-        </div>
-      </div>
-
-      <!-- QR -->
+      {% if has_digital_id %}
+      <!-- QR: only tenants and property owners have an ID -->
       <div id="qr" class="profile-section" style="display:none;">
-          <h2 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:1.5rem;">{% icon "mobile" %} Digital House Identity</h2>
-          <div class="dashboard-card" style="max-width:480px;">
-              <div class="qr-section">
-                  <div style="background:linear-gradient(135deg,var(--secondary) 0%,#0a3d27 100%);border-radius:var(--radius-xl);padding:2rem;color:#fff;margin-bottom:1.5rem;">
-                      <div style="text-align:center;margin-bottom:1rem;">
-                          <div style="font-family:var(--font-display);font-weight:800;font-size:1.1rem;">TuHame Digital ID</div>
-                          <div style="font-size:0.78rem;opacity:0.65;">Scan to verify residence</div>
-                      </div>
-                      <div style="background:#fff;border-radius:var(--radius);padding:0.75rem;width:fit-content;margin:0 auto;">
-                          {% if qr_code_data %}
-                              <img src="{{ qr_code_data }}" alt="QR Code" width="160" height="160" style="display:block;max-width:100%;height:auto;image-rendering:pixelated;" />
-                          {% else %}
-                              <div style="width:160px;height:160px;display:flex;align-items:center;justify-content:center;background:#f5f5f5;">
-                                  <span style="color:#999;">No QR</span>
-                              </div>
-                          {% endif %}
-                      </div>
-                      <div style="margin-top:1.25rem;text-align:center;">
-                          <div style="font-size:0.82rem;opacity:0.7;margin-bottom:0.25rem;">Tenant ID</div>
-                          <div style="font-family:monospace;font-size:0.9rem;letter-spacing:0.1em;">TH-{{ user.id|stringformat:"06d" }}</div>
-                      </div>
-                  </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;font-size:0.82rem;margin-bottom:1.5rem;">
-                      <div style="background:var(--gray-50);border-radius:var(--radius);padding:0.875rem;">
-                          <div style="color:var(--gray-400);margin-bottom:0.25rem;">Property</div>
-                          <div style="font-weight:700;">{% if profile.current_property %}{{ profile.current_property.title }}{% else %}No Property{% endif %}</div>
-                      </div>
-                      <div style="background:var(--gray-50);border-radius:var(--radius);padding:0.875rem;">
-                          <div style="color:var(--gray-400);margin-bottom:0.25rem;">House ID</div>
-                          <div style="font-weight:700;font-family:monospace;">{% if profile.current_property %}{{ profile.current_property.slug|upper }}{% else %}N/A{% endif %}</div>
-                      </div>
-                      <div style="background:var(--gray-50);border-radius:var(--radius);padding:0.875rem;">
-                          <div style="color:var(--gray-400);margin-bottom:0.25rem;">Emergency Contact</div>
-                          <div style="font-weight:700;">{{ profile.emergency_contact_phone|default:"Not set" }}</div>
-                      </div>
-                      <div style="background:var(--gray-50);border-radius:var(--radius);padding:0.875rem;">
-                          <div style="color:var(--gray-400);margin-bottom:0.25rem;">Status</div>
-                          <div style="font-weight:700;color:var(--accent);">
-                              {% if qr_code_data %}
-                                  {% icon "check" %} Active
-                              {% else %}
-                                  {% icon "hourglass" %} Not Generated
-                              {% endif %}
-                          </div>
-                      </div>
-                  </div>
-                  <div class="qr-btns" style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center;">
-                      {% if qr_code_data %}
-                          <button class="btn btn-primary" onclick="downloadQR()">{% icon "download" %} Download QR</button>
-                          <button class="btn btn-outline-dark" onclick="shareQR()">{% icon "upload" %} Share</button>
-                          <a href="{% url 'regenerate_qr' %}" class="btn btn-outline-warning">{% icon "refresh" %} Regenerate QR</a>
-                      {% endif %}
-                  </div>
-              </div>
-          </div>
-      </div>
-
-      <!-- RENT & BILLS -->
-      <div id="rent" class="profile-section" style="display:none;">
-        <h2 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:1.5rem;">{% icon "card" %} Rent & Bills</h2>
-
-        <!-- Summary -->
-        <div class="rent-summary-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;">
-          <div class="dashboard-card" style="text-align:center;padding:1.25rem;">
-            <div class="rent-summary-amount" style="font-size:1.5rem;font-weight:800;color:var(--primary);font-family:var(--font-display);">KES {% if profile.current_property %}{{ profile.current_property.price }}{% else %}0{% endif %}</div>
-            <div class="rent-summary-label" style="font-size:0.78rem;color:var(--gray-400);">Current Rent</div>
-          </div>
-          <div class="dashboard-card" style="text-align:center;padding:1.25rem;">
-            <div class="rent-summary-amount" style="font-size:1.5rem;font-weight:800;color:var(--warning);font-family:var(--font-display);">KES {{ total_amount_due|floatformat:2|default:"0.00" }}</div>
-            <div class="rent-summary-label" style="font-size:0.78rem;color:var(--gray-400);">Pending &amp; Overdue</div>
-          </div>
-          <div class="dashboard-card" style="text-align:center;padding:1.25rem;">
-            <div class="rent-summary-amount" style="font-size:1.5rem;font-weight:800;color:var(--accent);font-family:var(--font-display);">{{ overdue_bills|default:"0" }}</div>
-            <div class="rent-summary-label" style="font-size:0.78rem;color:var(--gray-400);">Overdue Bills</div>
-          </div>
-        </div>
-
-        <!-- Bills Table -->
-        <div class="dashboard-card">
-          <div class="dashboard-card-title">{% icon "clipboard" %} Bills & Utilities</div>
-
-          <!-- Bill Statistics Summary -->
-          {% if bills %}
-            <div class="bill-stats-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem;padding:1rem;background:var(--gray-50);border-radius:var(--radius);">
-              <div style="text-align:center;">
-                <div class="bill-stat-num" style="font-size:1.2rem;font-weight:700;color:var(--primary);">{{ total_bills }}</div>
-                <div class="bill-stat-label" style="font-size:0.75rem;color:var(--gray-400);">Total Bills</div>
-              </div>
-              <div style="text-align:center;">
-                <div class="bill-stat-num" style="font-size:1.2rem;font-weight:700;color:var(--success);">{{ paid_bills }}</div>
-                <div class="bill-stat-label" style="font-size:0.75rem;color:var(--gray-400);">Paid</div>
-              </div>
-              <div style="text-align:center;">
-                <div class="bill-stat-num" style="font-size:1.2rem;font-weight:700;color:var(--warning);">{{ pending_bills }}</div>
-                <div class="bill-stat-label" style="font-size:0.75rem;color:var(--gray-400);">Pending</div>
-              </div>
-              <div style="text-align:center;">
-                <div class="bill-stat-num" style="font-size:1.2rem;font-weight:700;color:var(--danger);">{{ overdue_bills }}</div>
-                <div class="bill-stat-label" style="font-size:0.75rem;color:var(--gray-400);">Overdue</div>
-              </div>
-            </div>
-          {% endif %}
-
-          <table class="bills-table">
-            <thead>
-              <tr>
-                <th>Description</th>
-                <th>Amount</th>
-                <th>Due Date</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {% if bills %}
-                {% for bill in bills %}
-                  <tr>
-                    <td data-label="Description">
-                      {% if bill.category and bill.category.icon %}
-                        {{ bill.category.icon }}
-                      {% else %}
-                        {% if bill.bill_type == 'rent' %}{% icon "home" %}
-                        {% elif bill.bill_type == 'water' %}{% icon "droplet" %}
-                        {% elif bill.bill_type == 'electricity' %}{% icon "zap" %}
-                        {% elif bill.bill_type == 'internet' %}{% icon "signal" %}
-                        {% elif bill.bill_type == 'service_charge' %}{% icon "building" %}
-                        {% elif bill.bill_type == 'maintenance' %}{% icon "wrench" %}
-                        {% elif bill.bill_type == 'security' %}{% icon "lock" %}
-                        {% elif bill.bill_type == 'garbage' %}{% icon "trash" %}
-                        {% else %}{% icon "clipboard" %}
-                        {% endif %}
-                      {% endif %}
-                      {{ bill.description }}
-                      {% if bill.reference_number %}
-                        <span style="font-size:0.7rem;color:var(--gray-400);display:block;">Ref: {{ bill.reference_number }}</span>
-                      {% endif %}
-                    </td>
-                    <td data-label="Amount" style="font-weight:700;">KES {{ bill.amount|floatformat:2 }}</td>
-                    <td data-label="Due Date">
-                      {{ bill.due_date|date:"M d, Y" }}
-                      {% if bill.status != 'paid' %}
-                        {% if bill.is_overdue %}
-                          <span style="color:var(--danger);font-size:0.7rem;display:block;">Overdue by {{ bill.due_date|timesince }}</span>
-                        {% else %}
-                          <span style="color:var(--gray-400);font-size:0.7rem;display:block;">Due in {{ bill.due_date|timeuntil }}</span>
-                        {% endif %}
-                      {% endif %}
-                    </td>
-                    <td data-label="Status">
-                      {% if bill.status == 'paid' %}
-                        <span class="bill-status paid">{% icon "check" %} Paid
-                          {% if bill.paid_date %}
-                            <span style="font-size:0.7rem;display:block;color:var(--gray-400);">{{ bill.paid_date|date:"M d, Y" }}</span>
-                          {% endif %}
-                        </span>
-                      {% elif bill.status == 'pending' %}
-                        <span class="bill-status pending">{% icon "hourglass" %} Pending</span>
-                      {% elif bill.status == 'overdue' %}
-                        <span class="bill-status overdue">{% icon "exclaim" %} Overdue</span>
-                      {% elif bill.status == 'processing' %}
-                        <span class="bill-status processing">{% icon "refresh" %} Processing</span>
-                      {% elif bill.status == 'cancelled' %}
-                        <span class="bill-status cancelled">{% icon "close" %} Cancelled</span>
-                      {% else %}
-                        <span class="bill-status">{{ bill.get_status_display }}</span>
-                      {% endif %}
-                    </td>
-                    <td data-label="Action">
-                      {% if bill.status == 'paid' %}
-                        {% if bill.receipt %}
-                          <a href="{{ bill.receipt.url }}" target="_blank" class="btn btn-sm" style="background:var(--gray-100);color:var(--gray-600);">{% icon "file" %} Receipt</a>
-                        {% else %}
-                          <button class="btn btn-sm" style="background:var(--gray-100);color:var(--gray-600);" onclick="profileToast('No receipt uploaded','📄')">Receipt</button>
-                        {% endif %}
-                      {% elif bill.status == 'pending' or bill.status == 'overdue' %}
-                        <a href="{% url 'tenant_bill_pay' bill.pk %}" class="btn btn-sm btn-primary">{% icon "card" %} Pay</a>
-                      {% else %}
-                        <button class="btn btn-sm" style="background:var(--gray-100);color:var(--gray-600);" disabled>—</button>
-                      {% endif %}
-                    </td>
-                  </tr>
-                {% endfor %}
-              {% else %}
-                <tr>
-                  <td colspan="5" style="text-align:center;padding:2rem;color:var(--gray-400);">
-                    <div style="font-size:2rem;margin-bottom:0.5rem;">{% icon "clipboard" %}</div>
-                    No bills found for your current property
-                  </td>
-                </tr>
-              {% endif %}
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Utility Usage -->
-        {% if utility_usage %}
-          <div class="dashboard-card" style="margin-top:1.5rem;">
-            <div class="dashboard-card-title">{% icon "bar-chart" %} Utility Usage</div>
-            <div style="display:flex;flex-direction:column;gap:1rem;">
-              {% for usage in utility_usage %}
-                <div>
-                  <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.4rem;">
-                    <span>
-                      {% if usage.utility_type == 'water' %}{% icon "droplet" %}
-                      {% elif usage.utility_type == 'electricity' %}{% icon "zap" %}
-                      {% elif usage.utility_type == 'gas' %}{% icon "fire" %}
-                      {% elif usage.utility_type == 'internet' %}{% icon "signal" %}
-                      {% else %}{% icon "clipboard" %}
-                      {% endif %}
-                      {{ usage.get_utility_type_display }}
-                    </span>
-                    <span style="color:var(--gray-400);">{{ usage.usage_amount }} {{ usage.unit }}</span>
-                  </div>
-                  <div class="progress-bar-wrap">
-                    <div class="progress-bar-fill" style="width:{% widthratio usage.usage_amount 100 100 %}%;
-                          {% if usage.usage_amount > 80 %}background:var(--danger);
-                          {% elif usage.usage_amount > 60 %}background:var(--warning);
-                          {% else %}background:var(--accent);
-                          {% endif %}">
-                    </div>
-                  </div>
-                  <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--gray-400);margin-top:0.25rem;">
-                    <span>Reading: {{ usage.reading_date|date:"M d, Y" }}</span>
-                    <span>KES {{ usage.total_cost|floatformat:2 }}</span>
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          </div>
-        {% endif %}
-
-
-        <!-- Utility Usage -->
-        <div class="dashboard-card">
-          <div class="dashboard-card-title">{% icon "bar-chart" %} Utility Usage — June 2025</div>
-          <div style="display:flex;flex-direction:column;gap:1rem;">
-            <div>
-              <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.4rem;"><span>{% icon "droplet" %} Water</span><span style="color:var(--gray-400);">18 units</span></div>
-              <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:60%;"></div></div>
-            </div>
-            <div>
-              <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.4rem;"><span>{% icon "zap" %} Electricity</span><span style="color:var(--gray-400);">420 kWh</span></div>
-              <div class="progress-bar-wrap"><div class="progress-bar-fill orange" style="width:84%;"></div></div>
-            </div>
-            <div>
-              <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.4rem;"><span>{% icon "signal" %} Data</span><span style="color:var(--gray-400);">68 GB</span></div>
-              <div class="progress-bar-wrap"><div class="progress-bar-fill green" style="width:45%;"></div></div>
-            </div>
+        <h2 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:1.5rem;">{% icon "mobile" %} My 2Hame ID</h2>
+        <div class="dashboard-card" style="max-width:420px;text-align:center;">
+          {% if qr_code_data %}<img src="{{ qr_code_data }}" alt="My ID QR code" width="180" height="180" style="max-width:100%;height:auto;" />{% endif %}
+          <p style="font-weight:700;margin:0.75rem 0 0;">{% if tenancy %}Tenant number {{ tenancy.number }}{% else %}Property owner{% endif %}</p>
+          <p style="color:var(--gray-500);font-size:0.85rem;">Anyone scanning sees your name and status. Your contacts are only shown to you{% if tenancy %} and your landlord{% endif %}.</p>
+          <div class="qr-btns" style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center;">
+            <button class="btn btn-primary" onclick="downloadQR()">{% icon "download" %} Download</button>
+            <button class="btn btn-outline-dark" style="color:var(--gray-700);border-color:var(--gray-300);" onclick="shareQR()">{% icon "upload" %} Share</button>
+            <form method="post" action="{% url 'regenerate_qr' %}" onsubmit="return confirm('Old copies of this QR code will stop working. Continue?');">
+              {% csrf_token %}<button type="submit" class="btn btn-outline-warning">{% icon "refresh" %} New code</button>
+            </form>
           </div>
         </div>
       </div>
+      {% endif %}
 
       <!-- SAVED PROPERTIES -->
       <div id="saved" class="profile-section" style="display:none;">
@@ -1329,6 +996,8 @@
   }
 
   // ── Live-ish polling for mover offers (Uber-style matching) ──
+  const escapeHtml = v => { const d = document.createElement('div'); d.textContent = v == null ? '' : v; return d.innerHTML; };
+
   function renderOffers(panel, offers, moveRequestStatus) {
     const list = panel.querySelector('.move-offers-list');
     if (!offers.length) {
@@ -1338,7 +1007,7 @@
     list.innerHTML = offers.map(o => `
       <div style="background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);padding:0.6rem 0.75rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:600;font-size:0.85rem;">${o.mover_name}</div>
+          <div style="font-weight:600;font-size:0.85rem;">${escapeHtml(o.mover_name)}</div>
           <div style="font-size:0.75rem;color:var(--gray-400);">
             KES ${o.price.toLocaleString()}
             ${o.distance_km !== null ? ' · ' + o.distance_km + ' km away' : ''}

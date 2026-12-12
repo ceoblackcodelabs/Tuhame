@@ -72,7 +72,7 @@ class Command(BaseCommand):
             if invoice.status != correct_status:
                 invoice.status = correct_status
                 if correct_status == 'paid':
-                    invoice.paid_date = timezone.now().date()
+                    invoice.paid_date = timezone.localdate()
                 else:
                     invoice.paid_date = None
                 invoice.save()
@@ -85,7 +85,7 @@ class Command(BaseCommand):
         """Update overdue status for invoices"""
         self.stdout.write('\n--- Updating overdue status ---')
 
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # Invoices that are overdue
         overdue_invoices = Invoice.objects.filter(

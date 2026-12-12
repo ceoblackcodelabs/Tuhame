@@ -135,6 +135,12 @@ class Profile(models.Model):
     )
     qr_code_generated_at = models.DateTimeField(blank=True, null=True)
 
+    # Shown to this landlord's tenants on their rent page.
+    rent_payment_instructions = models.TextField(
+        'How tenants pay you', blank=True, max_length=600,
+        help_text='e.g. M-Pesa Paybill 123456, account: your house number.',
+    )
+
     # Metadata
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -386,7 +392,7 @@ class Profile(models.Model):
             pass
 
         self.current_property = property
-        self.moved_in_date = moved_in_date or timezone.now().date()
+        self.moved_in_date = moved_in_date or timezone.localdate()
         self.save()
 
         # Generate QR code when moved to a property
@@ -398,57 +404,26 @@ class Profile(models.Model):
         self.moved_in_date = None
         self.save()
 
-    # apps/profiles/models.py - Update the generate_qr_code method
     def generate_qr_code(self):
-        """Generate QR code for the user's profile"""
-        try:
-            import qrcode
-            import logging
-            from io import BytesIO
-            from django.core.files.base import ContentFile
-            from django.conf import settings
-
-            logger = logging.getLogger(__name__)
-
-            # Build the URL from SITE_URL (always set - see settings.py)
-            base_url = settings.SITE_URL.rstrip('/')
-
-            # Use the shorter QR URL pattern
-            qr_url = f"{base_url}/users/qr/{self.qr_code_token}/"
-
-            # Generate QR code
-            qr = qrcode.QRCode(
-                version=1,
-                error_correction=qrcode.constants.ERROR_CORRECT_L,
-                box_size=10,
-                border=4,
-            )
-            qr.add_data(qr_url)
-            qr.make(fit=True)
-
-            # Create image
-            img = qr.make_image(fill_color="black", back_color="white")
-
-            # Save to BytesIO
-            buffer = BytesIO()
-            img.save(buffer, format='PNG')
-
-            # Save to model
-            filename = f"qr_{self.user.username}_{self.id}.png"
-            self.qr_code_image.save(filename, ContentFile(buffer.getvalue()), save=False)
-            self.qr_code_generated_at = timezone.now()
-            self.save()
-
-            return True
-        except Exception as e:
-            logging.getLogger(__name__).warning("Error generating QR code for profile %s: %s", self.pk, e)
-            return False
+        """The QR image is drawn on demand (users/utils.py) and never written
+        to disk: a stored file with a guessable name would give away the
+        token that opens the holder's ID."""
+        self.qr_code_generated_at = timezone.now()
+        self.save(update_fields=['qr_code_generated_at'])
+        return True
 
     def regenerate_qr_code(self):
-        """Regenerate QR code"""
-        # Generate a new token
+        """A new token: previously printed or shared codes stop working."""
         self.qr_code_token = uuid.uuid4()
+        self.save(update_fields=['qr_code_token'])
         return self.generate_qr_code()
+
+    def active_tenancy(self):
+        return self.user.tenancies.filter(status='active').select_related('property').first()
+
+    def has_digital_id(self):
+        """Only tenants (as recorded by their landlord) and property owners."""
+        return self.role == UserRole.OWNER or self.user.tenancies.filter(status='active').exists()
 
     @property
     def total_moves(self):

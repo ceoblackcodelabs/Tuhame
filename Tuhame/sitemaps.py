@@ -129,6 +129,7 @@ class StaticViewSitemap(Sitemap):
             'home:services',
             'home:services_map',
             'home:contact',
+            'become_lister',
             'home:terms_of_service',
             'home:privacy_policy',
             'blog:blog_list',

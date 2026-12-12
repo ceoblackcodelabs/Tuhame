@@ -1,14 +1,14 @@
 # apps/clients/views.py
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, View, FormView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.db.models import Q, Sum, Count
 from .models import Client, ClientDocument, Watchlist, ClientType, Bill, BillCategory, Payment
-from .forms import ClientForm, ClientDocumentForm, WatchlistForm, BillForm, TenantAssignForm, TenantPaymentForm
+from .forms import ClientForm, ClientDocumentForm, WatchlistForm, BillForm
 from properties.models import Property
-from users.models import Profile
+from Tuhame.emails import send_notice
 from django.db import models
 from django.http import JsonResponse, Http404
 from django.utils import timezone
@@ -44,6 +44,7 @@ class ClientListView(LoginRequiredMixin, ListView):
         if not self.request.user.is_superuser:
             owner = self.request.user
             queryset = queryset.filter(
+                Q(created_by=owner) |
                 Q(invoices__property__owner=owner) |
                 Q(contracts__property__owner=owner) |
                 Q(bookings__property__owner=owner)
@@ -75,7 +76,7 @@ class ClientListView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        today = timezone.now().date()
+        today = timezone.localdate()
         first_day_of_month = today.replace(day=1)
 
         # Base set of clients this user is allowed to see (unfiltered by search/type)
@@ -83,6 +84,7 @@ class ClientListView(LoginRequiredMixin, ListView):
         if not self.request.user.is_superuser:
             owner = self.request.user
             base_clients = base_clients.filter(
+                Q(created_by=owner) |
                 Q(invoices__property__owner=owner) |
                 Q(contracts__property__owner=owner) |
                 Q(bookings__property__owner=owner)
@@ -497,9 +499,16 @@ class BillCreateView(LoginRequiredMixin, CreateView):
         return kwargs
 
     def form_valid(self, form):
-        form.instance.created_by = self.request.user
         messages.success(self.request, f'Bill "{form.instance.description}" has been created successfully!')
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        bill = self.object
+        if bill.user and bill.user != self.request.user and bill.status in ('pending', 'overdue'):
+            send_notice(
+                bill.user.email, f'New bill: KES {bill.amount:,.0f}',
+                [f'"{bill.description}" for {bill.property.title} is due on {bill.due_date:%d %b %Y}.'],
+                url=reverse('my_home'), button='View and pay',
+            )
+        return response
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -579,203 +588,16 @@ class BillMarkPaidView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         else:
             bill.mark_as_paid()
         messages.success(self.request, f'Bill "{bill.description}" has been marked as paid!')
-        return redirect(self.get_success_url())
+        if bill.user and bill.user != self.request.user:
+            send_notice(
+                bill.user.email, 'Payment received',
+                [f'Your landlord confirmed "{bill.description}" (KES {bill.amount:,.0f}). Thank you.'],
+                url=reverse('my_home'), button='View receipts',
+            )
+        next_page = self.request.POST.get('next')
+        return redirect('tenant_list' if next_page == 'tenants' else self.get_success_url())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Mark Bill as Paid'
         return context
-
-# ─────────────────────────────────────────────────────────────────────────
-# Tenant management — landlords add/remove tenants on their properties;
-# tenants view and pay their own rent from the front end.
-#
-# A "tenant" here is simply a User whose Profile.current_property points
-# at one of the landlord's properties (see users/models.py Profile). Bills
-# are clients.Bill rows scoped to that property/user.
-# ─────────────────────────────────────────────────────────────────────────
-
-def _owned_property_ids(user):
-    if user.is_superuser:
-        return Property.objects.filter(is_active=True).values_list('id', flat=True)
-    return Property.objects.filter(owner=user, is_active=True).values_list('id', flat=True)
-
-
-class TenantListView(LoginRequiredMixin, ListView):
-    """Landlord roster: every tenant currently living in one of my
-    properties, with this month's rent status so it's obvious at a glance
-    who has and hasn't paid."""
-    model = Profile
-    template_name = 'clients/tenant_list.html'
-    context_object_name = 'tenants'
-    paginate_by = 20
-
-    def get_queryset(self):
-        return Profile.objects.filter(
-            current_property_id__in=_owned_property_ids(self.request.user)
-        ).select_related('user', 'current_property').order_by('current_property__title', 'user__first_name')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        today = timezone.now().date()
-        month_start = today.replace(day=1)
-
-        rows = []
-        for profile in context['tenants']:
-            rent_bill = Bill.objects.filter(
-                property=profile.current_property,
-                user=profile.user,
-                bill_type='rent',
-                due_date__gte=month_start,
-            ).order_by('due_date').first()
-            rows.append({
-                'profile': profile,
-                'rent_bill': rent_bill,
-            })
-        context['tenant_rows'] = rows
-        context['total_tenants'] = len(rows)
-        context['paid_this_month'] = sum(1 for r in rows if r['rent_bill'] and r['rent_bill'].status == 'paid')
-        context['unpaid_this_month'] = context['total_tenants'] - context['paid_this_month']
-        context['properties'] = Property.objects.filter(id__in=_owned_property_ids(self.request.user))
-        return context
-
-
-class TenantAssignView(LoginRequiredMixin, FormView):
-    """Landlord adds an existing 2Hame user as a tenant on one of their
-    properties, wiring up Profile.current_property and (optionally) the
-    first rent bill in one step."""
-    template_name = 'clients/tenant_assign_form.html'
-    form_class = TenantAssignForm
-    success_url = reverse_lazy('tenant_list')
-
-    def get_initial_property(self):
-        property_pk = self.kwargs.get('property_pk')
-        if not property_pk:
-            return None
-        return get_object_or_404(Property, pk=property_pk, id__in=_owned_property_ids(self.request.user))
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs['user'] = self.request.user
-        kwargs['preset_property'] = self.get_initial_property()
-        return kwargs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['title'] = 'Add Tenant'
-        context['preset_property'] = self.get_initial_property()
-        return context
-
-    def form_valid(self, form):
-        property_obj = form.cleaned_data['property']
-        tenant_user = form.cleaned_data['tenant_user']
-        monthly_rent = form.cleaned_data['monthly_rent']
-        moved_in_date = form.cleaned_data['moved_in_date']
-
-        profile, _ = Profile.objects.get_or_create(user=tenant_user)
-        previous_property = profile.current_property
-        profile.move_to_property(property_obj, moved_in_date=moved_in_date)
-
-        if form.cleaned_data.get('generate_first_bill'):
-            Bill.objects.get_or_create(
-                property=property_obj,
-                user=tenant_user,
-                bill_type='rent',
-                due_date=moved_in_date,
-                defaults={
-                    'description': f'Rent \u2013 {property_obj.title}',
-                    'amount': monthly_rent,
-                    'status': 'pending',
-                    'is_recurring': True,
-                    'recurrence_interval': 'monthly',
-                },
-            )
-
-        tenant_name = tenant_user.get_full_name() or tenant_user.username
-        if previous_property and previous_property != property_obj:
-            messages.success(
-                self.request,
-                f'{tenant_name} has been moved from {previous_property.title} to {property_obj.title}.'
-            )
-        else:
-            messages.success(self.request, f'{tenant_name} has been added as a tenant at {property_obj.title}.')
-
-        return super().form_valid(form)
-
-
-class TenantRemoveView(LoginRequiredMixin, UserPassesTestMixin, View):
-    """Landlord marks a tenant as moved out - clears Profile.current_property.
-    Existing bills/payments are left untouched for the record."""
-
-    def test_func(self):
-        profile = get_object_or_404(Profile, pk=self.kwargs['pk'])
-        if not profile.current_property:
-            return False
-        return self.request.user.is_superuser or profile.current_property.owner_id == self.request.user.id
-
-    def post(self, request, *args, **kwargs):
-        profile = get_object_or_404(Profile, pk=self.kwargs['pk'])
-        tenant_name = profile.user.get_full_name() or profile.user.username
-        property_title = profile.current_property.title if profile.current_property else ''
-        profile.leave_current_property()
-        messages.success(request, f'{tenant_name} has been marked as moved out of {property_title}.')
-        return redirect('tenant_list')
-
-    def get(self, request, *args, **kwargs):
-        return redirect('tenant_list')
-
-
-class TenantBillPayView(LoginRequiredMixin, UserPassesTestMixin, View):
-    """Tenant-facing: pay a bill of their own and mark it paid. This is the
-    front-end counterpart to the landlord-only BillMarkPaidView above."""
-    template_name = 'bill/tenant_pay_bill.html'
-
-    def get_bill(self):
-        return get_object_or_404(Bill, pk=self.kwargs['pk'])
-
-    def test_func(self):
-        bill = self.get_bill()
-        user = self.request.user
-        if bill.user_id is not None:
-            return bill.user_id == user.id
-        # Building-wide bill (no assigned tenant): any current resident may pay it.
-        profile = getattr(user, 'profile', None)
-        return bool(profile and profile.current_property_id == bill.property_id)
-
-    def get(self, request, *args, **kwargs):
-        bill = self.get_bill()
-        if bill.status == 'paid':
-            messages.info(request, 'This bill is already marked as paid.')
-            return redirect('my_profile')
-        form = TenantPaymentForm()
-        return render(request, self.template_name, {'bill': bill, 'form': form})
-
-    def post(self, request, *args, **kwargs):
-        bill = self.get_bill()
-        if bill.status in ('paid', 'processing'):
-            messages.info(request, 'This bill is already paid or awaiting your landlord\u2019s confirmation.')
-            return redirect('my_profile')
-
-        form = TenantPaymentForm(request.POST)
-        if form.is_valid():
-            reference = form.cleaned_data.get('transaction_id', '')
-            Payment.objects.create(
-                user=request.user,
-                bill=bill,
-                amount=bill.amount,
-                payment_method=form.cleaned_data['payment_method'],
-                payment_status='pending',
-                transaction_id=reference,
-                mpesa_code=reference if form.cleaned_data['payment_method'] == 'mpesa' else '',
-            )
-            # A tenant's own say-so is not proof of payment: the bill stays
-            # "processing" until the landlord confirms receipt (BillMarkPaidView).
-            bill.status = 'processing'
-            bill.save(update_fields=['status', 'updated_at'])
-            messages.success(
-                request,
-                f'Payment submitted \u2013 "{bill.description}" is awaiting your landlord\u2019s confirmation.'
-            )
-            return redirect('my_profile')
-
-        return render(request, self.template_name, {'bill': bill, 'form': form})

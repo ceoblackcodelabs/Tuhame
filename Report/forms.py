@@ -70,6 +70,6 @@ class DailyReportForm(forms.Form):
 
     def clean_report_date(self):
         report_date = self.cleaned_data.get('report_date')
-        if report_date and report_date > timezone.now().date():
+        if report_date and report_date > timezone.localdate():
             raise forms.ValidationError("Cannot generate report for future date")
         return report_date

@@ -83,12 +83,12 @@ class Contract(models.Model):
 
     def is_active(self):
         """Check if contract is currently active"""
-        today = timezone.now().date()
+        today = timezone.localdate()
         return self.status == ContractStatus.ACTIVE and self.start_date <= today <= self.end_date
 
     def days_remaining(self):
         """Calculate days remaining in contract"""
-        today = timezone.now().date()
+        today = timezone.localdate()
         if self.end_date > today:
             return (self.end_date - today).days
         return 0

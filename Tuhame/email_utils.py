@@ -38,4 +38,5 @@ def send_mail_async(subject, message, from_email, recipient_list, fail_silently=
             if not fail_silently:
                 raise
 
-    threading.Thread(target=_send, daemon=True).start()
+    # Not a daemon thread: a cron command must not exit before its mail is sent.
+    threading.Thread(target=_send).start()

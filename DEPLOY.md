@@ -167,3 +167,14 @@ rent incl. any missed months):
 ```
 0 6 * * * cd /path/to/Tuhame && python manage.py process_bills
 ```
+
+## Scheduled jobs (both required)
+
+```
+0 6 * * *   cd ~/2Hame && ~/virtualenv/2Hame/3.12/bin/python manage.py process_bills >> ~/2Hame/cron.log 2>&1
+*/5 * * * * cd ~/2Hame && ~/virtualenv/2Hame/3.12/bin/python manage.py reconcile_mpesa >> ~/2Hame/cron.log 2>&1
+```
+
+`process_bills` raises each month's rent a week early, marks late bills
+overdue and emails reminders. `reconcile_mpesa` asks Safaricom about any
+subscription payment whose callback never arrived.

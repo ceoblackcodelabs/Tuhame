@@ -1,0 +1,30 @@
+{% extends "home/base.html" %}
+{% load humanize %}
+
+{% block title %}Tenant invitation – {{ site_name }}{% endblock title %}
+{% block robots %}noindex, nofollow{% endblock robots %}
+
+{% block content %}
+{% include "tenancy/_styles.html" %}
+<section class="th"><div class="th-wrap" style="max-width:520px"><div class="th-card">
+  <h1 style="font-family:var(--font-display);font-size:1.35rem;margin-top:0">Tenant invitation</h1>
+  {% if tenancy.status != 'invited' %}
+    <p>This invitation is no longer open.</p>
+    <a class="btn btn-primary" href="{% url 'my_home' %}">My home &amp; rent</a>
+  {% elif not right_account %}
+    <p>This invitation was sent to <strong>{{ tenancy.email }}</strong>, but you are signed in as <strong>{{ user.email|default:user.username }}</strong>.</p>
+    <a class="btn btn-primary" href="{% url 'logout' %}">Sign out and use that email</a>
+  {% else %}
+    <p><strong>{{ tenancy.property.owner.get_full_name|default:tenancy.property.owner.username }}</strong> says you are their tenant:</p>
+    <div class="th-note">{{ tenancy.property.title }}{% if tenancy.unit %} · unit {{ tenancy.unit }}{% endif %}
+KES {{ tenancy.monthly_rent|floatformat:0|intcomma }} a month, due on day {{ tenancy.rent_due_day }}
+Moved in {{ tenancy.start_date|date:"j M Y" }}</div>
+    <p style="color:var(--gray-500)">If you accept, your landlord can see your profile contact details and send you bills.</p>
+    <form method="post" style="display:flex;gap:.75rem;flex-wrap:wrap">
+      {% csrf_token %}
+      <button class="btn btn-primary" name="decision" value="accept">Yes, I live there</button>
+      <button class="btn btn-outline-dark" name="decision" value="decline" style="color:var(--gray-600)">No, this is not me</button>
+    </form>
+  {% endif %}
+</div></div></section>
+{% endblock content %}

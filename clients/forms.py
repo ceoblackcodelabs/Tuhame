@@ -1,8 +1,7 @@
 # apps/clients/forms.py
 from django import forms
-from .models import Client, ClientDocument, Watchlist, Bill, BillCategory, Payment
+from .models import Client, ClientDocument, Watchlist, Bill, BillCategory, Tenancy
 from django.utils import timezone
-from users.models import Profile
 from home.models import Property
 from django.contrib.auth import get_user_model
 User = get_user_model()
@@ -238,34 +237,12 @@ class BillForm(forms.ModelForm):
             user_properties = Property.objects.filter(owner=self.user, is_active=True)
             self.fields['property'].queryset = user_properties
 
-            # Get users (clients) who are associated with these properties
-
-            # Option 1: Users who have profiles with current_property in these properties
-            user_ids_from_profiles = Profile.objects.filter(
-                current_property__in=user_properties
-            ).values_list('user__id', flat=True).distinct()
-
-            # Option 2: Users who have client profiles (from Client model)
-            # that have bookings for these properties
-            from .models import Client
-            user_ids_from_clients = Client.objects.filter(
-                watchlist__property__in=user_properties
-            ).values_list('user__id', flat=True).distinct()
-
-            # Option 3: Users who have bookings (if you have a Booking model)
-            # Since we don't have Booking in the models shown, we'll skip this
-
-            # Combine and get unique user IDs
-            user_ids = set(list(user_ids_from_profiles) + list(user_ids_from_clients))
-
-            # Also include the property owner (self.user)
+            # Only people who accepted a tenancy there (and the owner).
+            user_ids = set(Tenancy.objects.filter(
+                property__in=user_properties, status=Tenancy.ACTIVE,
+            ).values_list('tenant_id', flat=True))
             user_ids.add(self.user.id)
-
-            # Filter users
-            self.fields['user'].queryset = User.objects.filter(
-                id__in=user_ids,
-                is_active=True
-            )
+            self.fields['user'].queryset = User.objects.filter(id__in=user_ids, is_active=True)
 
         # If editing an existing bill, include the current user even if they don't match filters
         if self.instance and self.instance.pk:
@@ -274,10 +251,6 @@ class BillForm(forms.ModelForm):
 
             if self.instance.property and self.instance.property not in self.fields['property'].queryset:
                 self.fields['property'].queryset = self.fields['property'].queryset | Property.objects.filter(id=self.instance.property.id)
-
-        # Set initial user if creating bill
-        if self.user and not self.instance.pk:
-            self.fields['user'].initial = self.user
 
         # Add CSS classes
         for field in self.fields.values():
@@ -300,115 +273,16 @@ class BillForm(forms.ModelForm):
         # Validate due date is not in the past (unless editing)
         due_date = cleaned_data.get('due_date')
         if due_date and not self.instance.pk:
-            if due_date < timezone.now().date():
+            if due_date < timezone.localdate():
                 self.add_error('due_date', 'Due date cannot be in the past.')
 
         # Validate that the user belongs to the selected property
         property_obj = cleaned_data.get('property')
         user_obj = cleaned_data.get('user')
 
-        if property_obj and user_obj and not self.user.is_superuser:
-            # Check if user is the owner
-            if property_obj.owner == user_obj:
-                pass  # Owner is valid
-            else:
-                # Check if user has a profile with this property
-                has_profile = Profile.objects.filter(user=user_obj, current_property=property_obj).exists()
-
-                # Check if user has a client profile associated with this property
-                from .models import Client
-                has_client = Client.objects.filter(
-                    user=user_obj,
-                    watchlist__property=property_obj
-                ).exists()
-
-                if not has_profile and not has_client:
-                    self.add_error('user', f'This user is not associated with the selected property.')
+        if property_obj and user_obj and not self.user.is_superuser and property_obj.owner != user_obj:
+            if not Tenancy.objects.filter(
+                    tenant=user_obj, property=property_obj, status=Tenancy.ACTIVE).exists():
+                self.add_error('user', 'This person is not a tenant of the selected property.')
 
         return cleaned_data
-
-# ─────────────────────────────────────────────────────────────────────────
-# Tenant management — landlords adding tenants to a property, and tenants
-# paying their own rent from the front end.
-# ─────────────────────────────────────────────────────────────────────────
-
-class TenantAssignForm(forms.Form):
-    """Landlord-facing: attach an existing 2Hame user (by email) to one of
-    their properties as a tenant, optionally generating the first rent
-    bill for them right away."""
-
-    property = forms.ModelChoiceField(
-        queryset=Property.objects.none(),
-        widget=forms.Select(attrs={'class': 'form-select'}),
-        label='Property',
-    )
-    tenant_email = forms.EmailField(
-        label="Tenant's Email",
-        help_text='The tenant must already have a 2Hame account with this email.',
-        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'tenant@example.com'}),
-    )
-    monthly_rent = forms.DecimalField(
-        max_digits=12, decimal_places=2, min_value=0,
-        label='Monthly Rent (KES)',
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
-    )
-    moved_in_date = forms.DateField(
-        initial=timezone.now,
-        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-    )
-    generate_first_bill = forms.BooleanField(
-        required=False, initial=True,
-        label='Generate this month\u2019s rent bill immediately',
-        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-    )
-
-    def __init__(self, *args, **kwargs):
-        self.user = kwargs.pop('user', None)
-        preset_property = kwargs.pop('preset_property', None)
-        super().__init__(*args, **kwargs)
-
-        if self.user and self.user.is_superuser:
-            self.fields['property'].queryset = Property.objects.filter(is_active=True)
-        else:
-            self.fields['property'].queryset = Property.objects.filter(owner=self.user, is_active=True)
-
-        if preset_property is not None:
-            self.fields['property'].initial = preset_property.pk
-            self.fields['monthly_rent'].initial = preset_property.price
-
-    def clean_tenant_email(self):
-        email = self.cleaned_data['tenant_email'].strip()
-        try:
-            tenant_user = User.objects.get(email__iexact=email)
-        except User.DoesNotExist:
-            raise forms.ValidationError(
-                'No 2Hame account found with that email. Ask the tenant to sign up first, then try again.'
-            )
-        self.cleaned_data['tenant_user'] = tenant_user
-        return email
-
-    def clean(self):
-        cleaned_data = super().clean()
-        property_obj = cleaned_data.get('property')
-        tenant_user = cleaned_data.get('tenant_user')
-
-        if property_obj and tenant_user and property_obj.owner_id == tenant_user.id:
-            self.add_error('tenant_email', "You can't add yourself as a tenant on your own property.")
-
-        return cleaned_data
-
-
-class TenantPaymentForm(forms.Form):
-    """Tenant-facing: confirm and record their own rent/bill payment. Uses
-    the public site's .form-input styling (not the admin panel's Bootstrap
-    classes) since this form is shown on the front end."""
-
-    payment_method = forms.ChoiceField(
-        choices=Payment.PAYMENT_METHODS,
-        widget=forms.Select(attrs={'class': 'form-input'}),
-    )
-    transaction_id = forms.CharField(
-        max_length=100, required=False,
-        label='M-Pesa Code / Reference (optional)',
-        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. QK7X8Y9Z1A'}),
-    )

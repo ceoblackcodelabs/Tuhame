@@ -36,7 +36,7 @@
 
   <!-- Left: Image Carousel + Brand -->
   <div class="auth-left">
-    <div class="auth-slide active" data-title="Find Your Perfect Home In Kenya" data-subtitle="Join 8,200+ happy tenants who found their home on 2Hame" style="background-image:url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1000&auto=format&fit=crop&q=80');"></div>
+    <div class="auth-slide active" data-title="Find Your Perfect Home In Kenya" data-subtitle="Search rentals, homes for sale and BnBs across Kenya" style="background-image:url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1000&auto=format&fit=crop&q=80');"></div>
     <div class="auth-slide" data-title="Stunning Villas &amp; Family Homes" data-subtitle="Spacious living with gated security, ready to move into" style="background-image:url('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1000&auto=format&fit=crop&q=80');"></div>
     <div class="auth-slide" data-title="Modern Apartments, Prime Locations" data-subtitle="Live closer to work, school and the city's best spots" style="background-image:url('https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=1000&auto=format&fit=crop&q=80');"></div>
     <div class="auth-slide" data-title="Cozy BnBs, Ready When You Are" data-subtitle="Flexible, fully-furnished stays booked in minutes" style="background-image:url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1000&auto=format&fit=crop&q=80');"></div>
@@ -50,7 +50,7 @@
       <div>
         <div class="auth-slide-copy">
           <h2 id="auth-slide-title">Find Your Perfect Home In Kenya</h2>
-          <p id="auth-slide-subtitle">Join 8,200+ happy tenants who found their home on 2Hame</p>
+          <p id="auth-slide-subtitle">Search rentals, homes for sale and BnBs across Kenya</p>
         </div>
         <div class="auth-carousel-dots" id="auth-carousel-dots"></div>
         <div style="margin-top:1.5rem;">
@@ -61,60 +61,6 @@
           <span class="feature-pill">{% icon "mobile" %} Digital QR ID</span>
         </div>
 
-        <!-- Infinitely scrolling testimonials -->
-        <div class="auth-testimonial-viewport">
-          <div class="auth-testimonial-track" id="auth-testimonial-track">
-            <div class="auth-testimonial-card">
-              <div class="t-head">
-                <div class="t-avatar">W</div>
-                <div><div class="t-name">Wanjiru Njoroge</div><div class="t-role">Found her Kilimani home</div></div>
-              </div>
-              <p>"2Hame made moving so much easier. I found my apartment in 3 days, everything was transparent!"</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card">
-              <div class="t-head">
-                <div class="t-avatar">O</div>
-                <div><div class="t-name">Otieno Mwangi</div><div class="t-role">Landlord, Westlands</div></div>
-              </div>
-              <p>"Listing my property and talking directly to tenants saved me so much time vs the usual agent back-and-forth."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card">
-              <div class="t-head">
-                <div class="t-avatar">A</div>
-                <div><div class="t-name">Amina Hassan</div><div class="t-role">New tenant, Lavington</div></div>
-              </div>
-              <p>"The interactive map showed me schools and matatu stops nearby before I even booked a viewing."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <!-- duplicated for seamless infinite loop -->
-            <div class="auth-testimonial-card" aria-hidden="true">
-              <div class="t-head">
-                <div class="t-avatar">W</div>
-                <div><div class="t-name">Wanjiru Njoroge</div><div class="t-role">Found her Kilimani home</div></div>
-              </div>
-              <p>"2Hame made moving so much easier. I found my apartment in 3 days, everything was transparent!"</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card" aria-hidden="true">
-              <div class="t-head">
-                <div class="t-avatar">O</div>
-                <div><div class="t-name">Otieno Mwangi</div><div class="t-role">Landlord, Westlands</div></div>
-              </div>
-              <p>"Listing my property and talking directly to tenants saved me so much time vs the usual agent back-and-forth."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-            <div class="auth-testimonial-card" aria-hidden="true">
-              <div class="t-head">
-                <div class="t-avatar">A</div>
-                <div><div class="t-name">Amina Hassan</div><div class="t-role">New tenant, Lavington</div></div>
-              </div>
-              <p>"The interactive map showed me schools and matatu stops nearby before I even booked a viewing."</p>
-              <div class="t-stars">{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}{% icon "star" %}</div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -157,6 +103,7 @@
       {% comment %} <div class="auth-divider"><span>or sign in with email</span></div> {% endcomment %}
 
       <form id="login-form" method="post" action="{% url 'login' %}" style="margin-top:1.5rem;">
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {% csrf_token %}
 {% form_guard %}
 
@@ -212,7 +159,7 @@
       </form>
 
       <div class="auth-link">
-        Don't have an account? <a href="{% url "register" %}">Create one free →</a>
+        Don't have an account? <a href="{% url "register" %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create one free →</a>
       </div>
 
       <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--gray-200);text-align:center;">

@@ -11,7 +11,7 @@ from django.db.models import Q
 from django.http import Http404
 from django.views.static import serve
 
-PRIVATE_PREFIXES = ('clients/', 'contracts/', 'payments/', 'bills/', 'reports/')
+PRIVATE_PREFIXES = ('clients/', 'contracts/', 'payments/', 'bills/', 'reports/', 'profiles/qr_codes/')
 
 
 def _on_record(user, path):

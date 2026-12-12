@@ -386,7 +386,7 @@ class SubscriptionRevenueView(SuperuserRequiredMixin, TemplateView):
         return context
 
 
-class DirectContactView(SuperuserRequiredMixin, TemplateView):
+class DirectContactView(LoginRequiredMixin, TemplateView):
     """"Direct Contact" - messages a visitor sent through this admin's own
     public TuHame portfolio page (see OwnerContactSubmitView and the
     #connect form in owner_portfolio.html). Scoped to owner=request.user,

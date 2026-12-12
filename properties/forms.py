@@ -1,16 +1,41 @@
 # apps/properties/forms.py
 from django import forms
 from django.forms import inlineformset_factory
-from .models import Property, PropertyImage
+from .models import PERIODS_FOR, PricePeriod, Property, PropertyImage, PropertyType
+from Tuhame.upload_validators import validate_property_image
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from home.models import ViewingSchedule
 
 User = get_user_model()
 
+class MultipleImageInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleImageField(forms.FileField):
+    """Pick (or drag) many photos at once."""
+    MAX_FILES = 20
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault('widget', MultipleImageInput(attrs={'accept': 'image/*', 'multiple': True}))
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        files = data if isinstance(data, (list, tuple)) else [data] if data else []
+        if len(files) > self.MAX_FILES:
+            raise forms.ValidationError(f'Add up to {self.MAX_FILES} photos at a time.')
+        checked = [super(MultipleImageField, self).clean(f, initial) for f in files]
+        for f in checked:
+            validate_property_image(f)
+        return checked
+
+
 class PropertyForm(forms.ModelForm):
     """One form for every kind of listing. The template shows the fields that
     matter for the chosen listing type (short stay / rent / sale)."""
+
+    photos = MultipleImageField(label='Photos', required=False)
 
     class Meta:
         model = Property
@@ -54,8 +79,11 @@ class PropertyForm(forms.ModelForm):
     # Left empty, these fall back to the model's default rather than NULL.
     DEFAULTED = (
         'cleaning_fee', 'security_deposit', 'maintenance_fee', 'bedrooms', 'bathrooms',
-        'area_sqft', 'floor_number', 'total_floors', 'minimum_lease_days',
+        'area_sqft', 'floor_number', 'total_floors', 'minimum_lease_days', 'country', 'status',
     )
+
+    # Written for the lister when left empty.
+    OPTIONAL = ('title', 'description', 'address', 'price_period', 'amenities', 'available_from')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -67,8 +95,8 @@ class PropertyForm(forms.ModelForm):
             widget.attrs.setdefault('class', 'form-select' if isinstance(widget, forms.Select) else 'form-control')
             if name in self.DEFAULTED:
                 field.required = False
-        self.fields['amenities'].required = False
-        self.fields['available_from'].required = False
+        for name in self.OPTIONAL:
+            self.fields[name].required = False
 
     def clean(self):
         data = super().clean()
@@ -79,17 +107,60 @@ class PropertyForm(forms.ModelForm):
                 data[name] = self._meta.model._meta.get_field(name).get_default()
         if not data.get('available_from'):
             data['available_from'] = timezone.localdate()
+
+        town = (data.get('city') or '').strip()
+        if not data.get('price_period'):
+            data['price_period'] = PERIODS_FOR.get(data.get('listing_type'), (PricePeriod.MONTH,))[0]
+        if town and data.get('property_type'):
+            if not data.get('title'):
+                data['title'] = self._write_title(data, town)
+            if not data.get('description'):
+                data['description'] = self._write_description(data)
+            if not data.get('address'):
+                data['address'] = town
         return data
+
+    @staticmethod
+    def _write_title(data, town):
+        kind = dict(PropertyType.choices).get(data['property_type'], 'Property')
+        beds = data.get('bedrooms')
+        offer = {'short_stay': 'short stay', 'sale': 'for sale'}.get(data.get('listing_type'), 'for rent')
+        start = f'{beds} bedroom {kind.lower()}' if beds else kind
+        return f'{start} {offer} in {town}'[:200]
+
+    def _write_description(self, data):
+        parts = [data['title'] + '.']
+        baths = data.get('bathrooms')
+        if baths:
+            parts.append(f'{baths:g} bathroom{"s" if baths > 1 else ""}.')
+        amenities = [a.name for a in data.get('amenities') or []]
+        if amenities:
+            parts.append('Includes ' + ', '.join(amenities[:8]).lower() + '.')
+        parts.append('Get in touch to ' + ('check dates.' if data.get('listing_type') == 'short_stay' else 'arrange a viewing.'))
+        return ' '.join(parts)
+
+    def save(self, commit=True):
+        listing = super().save(commit=False)
+        photos = list(self.cleaned_data.get('photos') or [])
+        if photos and not listing.main_image:
+            listing.main_image = photos.pop(0)  # first one is the cover
+        if commit:
+            listing.save()
+            self.save_m2m()
+            for photo in photos:
+                PropertyImage.objects.create(property=listing, image=photo)
+        return listing
 
 
 # Extra gallery photos for a property, alongside the required main_image.
-# extra=6 blank upload slots on top of any existing images when editing;
+# New photos come in through PropertyForm.photos; this handles removing old ones.
+#
 # can_delete=True adds a per-row "Remove" checkbox for existing photos.
 PropertyImageFormSet = inlineformset_factory(
     Property,
     PropertyImage,
     fields=['image'],
-    extra=6,
+    extra=0,
     can_delete=True,
     widgets={
         'image': forms.ClearableFileInput(attrs={
@@ -193,7 +264,7 @@ class ViewingScheduleForm(forms.ModelForm):
                 self.fields['email'].initial = self.user.email
 
             # Set default date to tomorrow
-            tomorrow = timezone.now().date() + timezone.timedelta(days=1)
+            tomorrow = timezone.localdate() + timezone.timedelta(days=1)
             self.fields['preferred_date'].initial = tomorrow
 
             # Only show pending status for new entries
@@ -209,7 +280,7 @@ class ViewingScheduleForm(forms.ModelForm):
         """Validate that preferred date is not in the past"""
         preferred_date = self.cleaned_data.get('preferred_date')
         if preferred_date and not self.instance.pk:
-            if preferred_date < timezone.now().date():
+            if preferred_date < timezone.localdate():
                 raise forms.ValidationError("Preferred date cannot be in the past.")
         return preferred_date
 

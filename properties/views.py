@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import ProtectedError
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, View
 from Tuhame import ratelimit
+from Tuhame.emails import send_notice
 from payments import ledger
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
@@ -30,12 +31,7 @@ class ListerRequiredMixin(LoginRequiredMixin):
         if user.is_authenticated and not (user.is_staff or user.is_superuser):
             profile = getattr(user, 'profile', None)
             if not (profile and profile.can_list_properties()) and not user.owned_properties.exists():
-                messages.info(
-                    request,
-                    'To publish listings, set your account to Property Owner, BnB Host or '
-                    'Property Manager on your profile.',
-                )
-                return redirect('edit_profile')
+                return redirect('become_lister')
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -163,6 +159,9 @@ class PropertyCreateView(ListerRequiredMixin, CreateView):
             initial.update(listing_type=ListingType.SHORT_STAY, property_type=PropertyType.APARTMENT)
         if initial.get('listing_type') == ListingType.SHORT_STAY:
             initial.update(price_period='night', minimum_lease_days=1)
+        if profile and profile.city:
+            initial.setdefault('city', profile.city)
+        initial.setdefault('status', PropertyStatus.AVAILABLE)
         return initial
 
     def get_context_data(self, **kwargs):
@@ -186,7 +185,7 @@ class PropertyCreateView(ListerRequiredMixin, CreateView):
         self.object = form.save()
         image_formset.instance = self.object
         image_formset.save()
-        messages.success(self.request, 'Your listing is live.')
+        messages.success(self.request, 'Your listing is live. Share your public page so people can find it.')
         return redirect(self.get_success_url())
 
 
@@ -453,7 +452,7 @@ class ViewingUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def test_func(self):
         viewing = self.get_object()
-        return self.request.user.is_superuser or self.request.user == viewing.property.owner or self.request.user == viewing.user
+        return self.request.user.is_superuser or self.request.user == viewing.property.owner
 
     def form_valid(self, form):
         messages.success(self.request, 'Viewing schedule updated successfully!')
@@ -470,6 +469,9 @@ class ConfirmViewingView(LoginRequiredMixin, View):
             return redirect('schedule_view')
         if viewing.status == 'pending':
             viewing.confirm_viewing()
+            send_notice(viewing.email, f'Your viewing is confirmed: {viewing.property.title}',
+                        [f'{viewing.preferred_date}. The lister will contact you about the exact time.'],
+                        url=viewing.property.get_absolute_url(), button='Open listing')
             messages.success(request, f'Viewing for {viewing.full_name} has been confirmed!')
         else:
             messages.warning(request, 'This viewing cannot be confirmed.')
@@ -486,6 +488,9 @@ class CancelViewingView(LoginRequiredMixin, View):
             return redirect('schedule_view')
         if viewing.status in ['pending', 'confirmed']:
             viewing.cancel_viewing()
+            send_notice(viewing.email, f'Viewing cancelled: {viewing.property.title}',
+                        ['The lister could not keep this viewing. You can ask for another date.'],
+                        url=viewing.property.get_absolute_url(), button='Open listing')
             messages.success(request, f'Viewing for {viewing.full_name} has been cancelled.')
         else:
             messages.warning(request, 'This viewing cannot be cancelled.')

@@ -10,10 +10,12 @@ instead of quietly bloating storage or the page.
 """
 from django.core.exceptions import ValidationError
 from django.template.defaultfilters import filesizeformat
+from PIL import Image
 
 IMAGE_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
 DOCUMENT_EXTENSIONS = ('.pdf', '.jpg', '.jpeg', '.png')
 VIDEO_EXTENSIONS = ('.mp4', '.webm', '.mov', '.m4v')
+MAX_PIXELS = 50_000_000
 
 
 def _validate(f, max_size, extensions, kind):
@@ -26,6 +28,34 @@ def _validate(f, max_size, extensions, kind):
         raise ValidationError(
             f"File too large ({filesizeformat(f.size)}). Max size is {filesizeformat(max_size)}."
         )
+    if kind != 'video' and not _already_stored(f):
+        _check_content(f, ext)
+
+
+def _already_stored(f):
+    return getattr(f, '_committed', False)
+
+
+def _check_content(f, ext):
+    """The bytes must match the name: a script renamed to .jpg is refused."""
+    try:
+        f.seek(0)
+        if ext == '.pdf':
+            if f.read(5) != b'%PDF-':
+                raise ValidationError('That file is not a real PDF.')
+        else:
+            with Image.open(f) as img:
+                if img.format not in ('JPEG', 'PNG', 'WEBP', 'GIF', 'MPO'):
+                    raise ValidationError('That file is not a supported image.')
+                if img.width * img.height > MAX_PIXELS:
+                    raise ValidationError('That image is too large. Use one under 50 megapixels.')
+                img.verify()
+    except ValidationError:
+        raise
+    except Exception:
+        raise ValidationError('That file is damaged or is not what its name says.')
+    finally:
+        f.seek(0)
 
 
 def validate_profile_picture(f):

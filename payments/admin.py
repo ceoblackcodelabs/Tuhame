@@ -191,7 +191,7 @@ class InvoiceAdmin(admin.ModelAdmin):
         """Calculate days overdue"""
         if obj.status == 'overdue' and obj.due_date:
             from django.utils import timezone
-            days = (timezone.now().date() - obj.due_date).days
+            days = (timezone.localdate() - obj.due_date).days
             return format_html('<span class="badge badge-danger">{} days</span>', days)
         return '-'
     days_overdue.short_description = 'Days Overdue'
@@ -233,7 +233,7 @@ class InvoiceAdmin(admin.ModelAdmin):
             if invoice.status != 'paid':
                 invoice.status = 'paid'
                 from django.utils import timezone
-                invoice.paid_date = timezone.now().date()
+                invoice.paid_date = timezone.localdate()
                 invoice.save()
                 updated += 1
         self.message_user(request, f'{updated} invoice(s) were marked as paid.')

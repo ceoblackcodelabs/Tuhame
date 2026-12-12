@@ -1,4 +1,11 @@
 # apps/clients/models.py
+import builtins
+from datetime import date
+from django.conf import settings
+from django.core.validators import MaxValueValidator
+from django.db import transaction
+from django.urls import reverse
+from django.utils.crypto import salted_hmac
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.core.validators import RegexValidator, MinValueValidator
@@ -122,6 +129,123 @@ class BillCategory(models.Model):
         return self.name
 
 
+class Tenancy(models.Model):
+    """A landlord's record of who rents one of their places. It starts as an
+    invitation and only becomes real when the tenant accepts - so nobody can
+    attach a stranger's account to their property (and read their details)."""
+
+    INVITED, ACTIVE, ENDED, DECLINED = 'invited', 'active', 'ended', 'declined'
+    STATUS_CHOICES = [
+        (INVITED, 'Invited'), (ACTIVE, 'Active'), (ENDED, 'Moved out'), (DECLINED, 'Declined'),
+    ]
+
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name='tenancies')
+    tenant = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='tenancies')
+    email = models.EmailField()
+    full_name = models.CharField(max_length=200, blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    unit = models.CharField('House / unit number', max_length=40, blank=True)
+    monthly_rent = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    deposit = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    rent_due_day = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(28)])
+    start_date = models.DateField(default=timezone.localdate)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=INVITED)
+    number = models.CharField('Tenant number', max_length=16, unique=True, null=True, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='tenancies_created')
+    created_at = models.DateTimeField(auto_now_add=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Tenancies'
+        indexes = [
+            models.Index(fields=['property', 'status']),
+            models.Index(fields=['tenant', 'status']),
+            models.Index(fields=['email', 'status']),
+        ]
+
+    def __str__(self):
+        return f'{self.display_name} - {self.property.title} ({self.get_status_display()})'
+
+    @builtins.property  # the FK named `property` shadows the builtin
+    def display_name(self):
+        if self.tenant:
+            return self.tenant.get_full_name() or self.full_name or self.tenant.username
+        return self.full_name or self.email
+
+    @builtins.property  # the FK named `property` shadows the builtin
+    def invite_token(self):
+        return salted_hmac('tuhame.tenancy.invite', f'{self.pk}:{self.email.lower()}',
+                           algorithm='sha256').hexdigest()[:40]
+
+    def invite_url(self):
+        path = reverse('tenancy_invite', args=[self.pk, self.invite_token])
+        return f"{settings.SITE_URL.rstrip('/')}{path}"
+
+    def first_due_date(self):
+        """The first due day on or after the later of move-in and today."""
+        start = max(self.start_date, timezone.localdate())
+        due = start.replace(day=self.rent_due_day)
+        if due < start:
+            year, month = (start.year + 1, 1) if start.month == 12 else (start.year, start.month + 1)
+            due = date(year, month, self.rent_due_day)
+        return due
+
+    @transaction.atomic
+    def accept(self, user):
+        """The invited person says yes: number them, move them in, bill them."""
+        if self.status != self.INVITED:
+            return False
+        # One home at a time: an earlier tenancy ends when a new one starts.
+        for old in Tenancy.objects.filter(tenant=user, status=self.ACTIVE).exclude(pk=self.pk):
+            old.end()
+        self.tenant = user
+        self.status = self.ACTIVE
+        self.accepted_at = timezone.now()
+        self.number = self.number or f'TN-{self.pk:06d}'
+        self.save(update_fields=['tenant', 'status', 'accepted_at', 'number'])
+
+        from users.models import Profile
+        profile, _ = Profile.objects.get_or_create(user=user)
+        if not profile.full_name and self.full_name:
+            profile.full_name = self.full_name
+        if not profile.phone_number and self.phone:
+            profile.phone_number = self.phone
+        profile.move_to_property(self.property, moved_in_date=self.start_date)
+
+        if self.monthly_rent > 0:
+            Bill.objects.get_or_create(
+                property=self.property, user=user, bill_type='rent', due_date=self.first_due_date(),
+                defaults={
+                    'description': self.rent_description(), 'amount': self.monthly_rent,
+                    'is_recurring': True, 'recurrence_interval': 'monthly',
+                },
+            )
+        return True
+
+    def rent_description(self):
+        unit = f', unit {self.unit}' if self.unit else ''
+        return f'Rent - {self.property.title}{unit}'[:200]
+
+    @transaction.atomic
+    def end(self):
+        """Moved out (or invitation withdrawn). History is kept; future billing stops."""
+        was_active = self.status == self.ACTIVE
+        self.status = self.ENDED
+        self.ended_at = timezone.now()
+        self.save(update_fields=['status', 'ended_at'])
+        if not (was_active and self.tenant):
+            return
+        bills = Bill.objects.filter(property=self.property, user=self.tenant)
+        bills.filter(status='pending', due_date__gt=timezone.localdate()).update(status='cancelled')
+        bills.update(is_recurring=False)
+        from users.models import Profile
+        for profile in Profile.objects.filter(user=self.tenant, current_property=self.property):
+            profile.leave_current_property()
+
+
 class Bill(models.Model):
     """Model for bills and utilities"""
 
@@ -199,6 +323,7 @@ class Bill(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)
+    reminded_on = models.DateField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ['-due_date', '-created_at']
@@ -220,7 +345,7 @@ class Bill(models.Model):
         """Check if bill is overdue"""
         if self.status == 'paid':
             return False
-        return self.due_date < timezone.now().date()
+        return self.due_date < timezone.localdate()
 
     def get_status_display_with_icon(self):
         """Get status with icon for display"""
@@ -236,7 +361,7 @@ class Bill(models.Model):
     def mark_as_paid(self, paid_date=None, reference_number=''):
         """Mark bill as paid"""
         self.status = 'paid'
-        self.paid_date = paid_date or timezone.now().date()
+        self.paid_date = paid_date or timezone.localdate()
         if reference_number:
             self.reference_number = reference_number
         self.save()
@@ -249,7 +374,7 @@ class Bill(models.Model):
         """Get days until bill is due"""
         if self.status == 'paid':
             return None
-        days = (self.due_date - timezone.now().date()).days
+        days = (self.due_date - timezone.localdate()).days
         return days
 
 

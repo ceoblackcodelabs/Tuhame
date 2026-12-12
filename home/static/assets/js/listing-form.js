@@ -21,6 +21,27 @@
   form.querySelectorAll('[name=listing_type]').forEach(r => r.addEventListener('change', apply));
   apply();
 
+  // Photos: preview what was chosen or dropped.
+  const input = form.querySelector('[name=photos]'), drop = document.getElementById('lf-drop');
+  const preview = document.getElementById('lf-preview');
+  if (input && drop) {
+    const show = () => {
+      preview.textContent = '';
+      [...input.files].forEach(file => {
+        const img = document.createElement('img');
+        img.alt = file.name;
+        img.src = URL.createObjectURL(file);
+        preview.appendChild(img);
+      });
+    };
+    input.addEventListener('change', show);
+    ['dragover', 'dragleave', 'drop'].forEach(type => drop.addEventListener(type, e => {
+      e.preventDefault();
+      drop.classList.toggle('over', type === 'dragover');
+      if (type === 'drop' && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); }
+    }));
+  }
+
   const el = document.getElementById('lf-map');
   if (!el || !window.L) return;
   const lat = form.querySelector('[name=latitude]'), lng = form.querySelector('[name=longitude]');
@@ -58,6 +79,12 @@
     } catch (e) { status.textContent = 'Pin placed.'; }
   }
   map.on('click', e => pick(e.latlng));
+
+  // Typing the town is enough to put a first pin on the map.
+  const town = form.querySelector('[name=city]');
+  if (town) town.addEventListener('change', () => {
+    if (!lat.value && town.value.trim()) { document.getElementById('lf-search').value = town.value.trim(); find(); }
+  });
 
   const search = document.getElementById('lf-search');
   async function find() {

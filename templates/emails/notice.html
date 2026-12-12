@@ -1,0 +1,12 @@
+{% extends "emails/_base_email.html" %}
+{% block title %}{{ heading }} - {{ site_name }}{% endblock %}
+{% block body %}
+<p style="font-size:18px;font-weight:bold;margin:0 0 16px;">{{ heading }}</p>
+{% for line in lines %}<p style="font-size:15px;line-height:1.6;margin:0 0 12px;">{{ line }}</p>{% endfor %}
+{% if url %}
+<p style="text-align:center;margin:20px 0;">
+  <a href="{{ url }}" style="display:inline-block;background:#0f5132;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:6px;font-size:15px;font-weight:bold;">{{ button|default:"Open" }}</a>
+</p>
+<p style="font-size:13px;color:#6b6455;word-break:break-all;margin:0;">{{ url }}</p>
+{% endif %}
+{% endblock %}

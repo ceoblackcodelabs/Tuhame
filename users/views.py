@@ -1,7 +1,7 @@
 # apps/dashboard/views.py
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import FormView, TemplateView, DetailView, UpdateView, View, CreateView, ListView
-from .models import Profile
+from .models import HostType, Profile
 from django.http import JsonResponse, Http404
 import base64
 from django.core.files.base import ContentFile
@@ -122,6 +122,7 @@ class LoginView(FormView):
         """Add extra context to template"""
         context = super().get_context_data(**kwargs)
         context['title'] = 'Login - Real Estate Management System'
+        context['next'] = self.request.GET.get('next') or self.request.POST.get('next') or ''
         return context
 
 class RegisterView(CreateView):
@@ -135,8 +136,26 @@ class RegisterView(CreateView):
     def dispatch(self, request, *args, **kwargs):
         """Redirect authenticated users to dashboard"""
         if request.user.is_authenticated:
-            return redirect('dashboard')
+            return redirect(self.get_next() or 'dashboard')
         return super().dispatch(request, *args, **kwargs)
+
+    def get_next(self):
+        """A safe, on-site page to continue to after signing up."""
+        url = self.request.POST.get('next') or self.request.GET.get('next')
+        if url and url_has_allowed_host_and_scheme(
+            url, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure()
+        ):
+            return url
+        return None
+
+    def get_success_url(self):
+        if self.get_next():
+            return self.get_next()
+        if self.object.profile.role == 'owner':
+            return reverse('add_property')  # straight to listing their place
+        if self.request.POST.get('role') == 'hunter':
+            return reverse('home:home')
+        return reverse('my_profile')
 
     def get_initial(self):
         initial = super().get_initial()
@@ -183,6 +202,7 @@ class RegisterView(CreateView):
         """Add extra context to template"""
         context = super().get_context_data(**kwargs)
         context['title'] = 'Create Account - 2Hame'
+        context['next'] = self.get_next()
         return context
 
 class LogoutView(RedirectView):
@@ -355,87 +375,75 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         # Add dashboard statistics here
         return context
 
-# public profile view by username
-class PublicProfileView(DetailView):
-    """Public profile view by username - NO LOGIN REQUIRED"""
-    model = Profile
-    template_name = 'auth/public_profile.html'
-    context_object_name = 'profile'
-    slug_field = 'user__username'
-    slug_url_kwarg = 'username'
+class PublicProfileView(View):
+    """Old username-based profile URL. It used to print the person's email,
+    phone, home and emergency contacts to anyone; now it only forwards to the
+    page that person chose to publish (a lister's, mover's or provider's)."""
 
-    def get_queryset(self):
-        return Profile.objects.filter(is_active=True, user__is_active=True)
+    PUBLIC_PAGES = {
+        'owner': 'home:owner_portfolio', 'mover': 'home:mover_detail', 'provider': 'home:provider_detail',
+    }
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        profile = self.get_object()
-        user = profile.user
+    def get(self, request, username):
+        profile = get_object_or_404(Profile, user__username=username, is_active=True, user__is_active=True)
+        if request.user.is_authenticated and request.user == profile.user:
+            return redirect('my_profile')
+        page = self.PUBLIC_PAGES.get(profile.role)
+        if not page:
+            raise Http404('No public page')
+        return redirect(page, username=username)
 
-        # Only show public information
-        context['full_name'] = profile.get_full_name()
-        context['user'] = user
-        context['phone'] = profile.phone_number
-        context['email'] = user.email
-        context['current_property'] = profile.current_property
-        context['city'] = profile.city
-        context['country'] = profile.country
-        context['profile_picture'] = profile.profile_picture
-        context['is_public'] = True
-        return context
 
-#token qr
-class PublicProfileByTokenView(DetailView):
-    """Public profile view - NO LOGIN REQUIRED"""
-    model = Profile
-    template_name = 'auth/public_profile.html'
-    context_object_name = 'profile'
-    slug_field = 'qr_code_token'
-    slug_url_kwarg = 'token'
+class PublicProfileByTokenView(View):
+    """What scanning an ID's QR code shows. Only tenants and property owners
+    have an ID. A stranger sees enough to check it is genuine; contacts are
+    for the holder, their landlord and staff."""
 
-    def get_queryset(self):
-        return Profile.objects.filter(is_active=True)
+    def get(self, request, token):
+        profile = get_object_or_404(
+            Profile.objects.select_related('user'),
+            qr_code_token=token, is_active=True, user__is_active=True,
+        )
+        if not profile.has_digital_id():
+            raise Http404('No ID for this account')
+        tenancy = profile.active_tenancy()
+        viewer = request.user
+        full_access = viewer.is_authenticated and (
+            viewer == profile.user or viewer.is_superuser
+            or bool(tenancy and tenancy.property.owner_id == viewer.id)
+        )
+        response = render(request, 'auth/id_card.html', {
+            'profile': profile, 'tenancy': tenancy, 'full_access': full_access,
+            'full_name': profile.get_full_name(),
+        })
+        response['Cache-Control'] = 'private, no-store'
+        response['Referrer-Policy'] = 'no-referrer'
+        return response
 
-    def get_object(self, queryset=None):
-        try:
-            return super().get_object(queryset)
-        except (ValueError, TypeError, Profile.DoesNotExist):
-            raise Http404("Profile not found")
+class BecomeListerView(View):
+    """"List your property": one choice turns any account into a lister."""
+    template_name = 'auth/become_lister.html'
+    CHOICES = {'owner': HostType.OWNER, 'bnb': HostType.BNB, 'manager': HostType.MANAGER}
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        profile = self.get_object()
-        user = profile.user
+    def get(self, request):
+        profile = getattr(request.user, 'profile', None) if request.user.is_authenticated else None
+        if profile and profile.can_list_properties():
+            return redirect('add_property')
+        return render(request, self.template_name)
 
-        # All public information including emergency contact
-        context['full_name'] = profile.get_full_name()
-        context['user'] = user
-        context['phone'] = profile.phone_number
-        context['email'] = user.email
-        context['current_property'] = profile.current_property
-        context['city'] = profile.city
-        context['country'] = profile.country
-        context['profile_picture'] = profile.profile_picture
-        context['bio'] = profile.bio
-        context['occupation'] = profile.occupation
-        context['employer'] = profile.employer
-        context['total_moves'] = profile.move_history.count()
-        context['is_public'] = True
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return redirect('become_lister')
+        choice = request.POST.get('type')
+        if choice not in self.CHOICES:
+            return redirect('become_lister')
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        if not profile.can_list_properties():
+            profile.host_type = self.CHOICES[choice]
+            profile.request_owner_verification()
+            messages.success(request, 'You can list now. Add your first place.')
+        return redirect('add_property')
 
-        # Emergency contact information
-        context['emergency_contact_name'] = profile.emergency_contact_name
-        context['emergency_contact_phone'] = profile.emergency_contact_phone
-        context['emergency_contact_relationship'] = profile.emergency_contact_relationship
-
-        # Generate QR code for this profile
-        from .utils import generate_qr_code_for_user
-        context['qr_code'] = generate_qr_code_for_user(profile)
-
-        # Public URL for sharing
-        base_url = settings.SITE_URL.rstrip('/')
-        context['public_url'] = f"{base_url}/users/qr/{profile.qr_code_token}/"
-
-        return context
 
 # LOGGED IN USER PROFILE VIEW
 from home.models import MoveRequest, MoveChecklistItem
@@ -539,7 +547,9 @@ class MyProfileView(LoginRequiredMixin, DetailView):
         context['saved_properties_count'] = saved_properties.count()
 
         # Generate QR Code
-        context['qr_code_data'] = generate_qr_code_for_user(profile)
+        context['tenancy'] = profile.active_tenancy()
+        context['has_digital_id'] = profile.has_digital_id()
+        context['qr_code_data'] = generate_qr_code_for_user(profile) if context['has_digital_id'] else None
         # print(context['qr_code_data'])
 
         return context
@@ -677,9 +687,10 @@ class MoverQRCardView(LoginRequiredMixin, View):
 
 
 class RegenerateQRView(LoginRequiredMixin, View):
-    """View to regenerate QR code for the current user"""
+    """Issue a new ID token (old QR codes stop working). POST only, so no
+    link on another site can do it to you."""
 
-    def get(self, request):
+    def post(self, request):
         profile = request.user.profile
 
         # Regenerate QR code

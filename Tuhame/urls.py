@@ -54,6 +54,7 @@ urlpatterns = [
     path('properties/', include('properties.urls')),
     path('dashboard/', include('dashboard.urls')),
     path('clients/', include('clients.urls')),
+    path('my-home/', include('clients.tenant_urls')),
     path('report/', include('Report.urls')),
     path('users/', include('users.urls')),
     path('payments/', include('payments.urls')),

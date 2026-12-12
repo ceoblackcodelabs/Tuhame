@@ -19,6 +19,9 @@ Disallow: /movers/map/
 Disallow: /services/requests/
 Disallow: /services/provider/*/request/
 Disallow: /api/
+Disallow: /my-home/
+Disallow: /users/qr/
+Disallow: /users/profile/
 Disallow: /users/login/
 Disallow: /users/register/
 Disallow: /users/password-reset/

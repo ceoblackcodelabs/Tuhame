@@ -1,224 +1,80 @@
-from django.shortcuts import render
-from django.views.generic import TemplateView
-from django.db.models import Sum, Count, Q
+"""
+One dashboard, three shapes: a landlord/seller sees property and rent, a BnB
+host sees stays and enquiries, a manager (and staff) sees everything. It is a
+to-do list first: what needs doing, then the handful of numbers that matter.
+"""
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Sum
+from django.urls import reverse
 from django.utils import timezone
-from datetime import timedelta
-from decimal import Decimal
-from properties.models import Property
-from clients.models import Client
-from contracts.models import Contract
-from payments.models import Invoice, Payment
+from django.views.generic import TemplateView
+
+from clients.models import Bill, Payment, Tenancy
+from home.models import ContactMessage, ViewingSchedule
 from payments import ledger
-from properties.models import PropertyType
+from properties.models import Property
+from users.models import HostType, Profile
 
 
 class Dashboard(LoginRequiredMixin, TemplateView):
-    template_name = "dashboard.html"
+    template_name = 'dashboard.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-
-        today = timezone.now().date()
-        first_day_of_month = today.replace(day=1)
-        last_month = today - timedelta(days=30)
-        last_week = today - timedelta(days=7)
-
-        # Scope everything to properties owned by this landlord, unless superuser
         user = self.request.user
-        if user.is_superuser:
-            own_properties = Property.objects.all()
-            own_payments = Payment.objects.all()
-        else:
-            own_properties = Property.objects.filter(owner=user)
-            own_payments = Payment.objects.filter(invoice__property__owner=user)
+        profile, _ = Profile.objects.get_or_create(user=user)
+        today = timezone.localdate()
 
-        def collected(**lookups):
-            return ledger.collected(user, **lookups)
+        def mine(queryset, lookup):
+            return queryset if user.is_superuser else queryset.filter(**{lookup: user})
 
-        # ============ STATS CARDS DATA ============
+        listings = mine(Property.objects.filter(is_active=True), 'owner')
+        enquiries = mine(ViewingSchedule.objects.filter(status='pending'), 'property__owner')
+        tenancies = mine(Tenancy.objects.all(), 'property__owner')
+        bills = mine(Bill.objects.filter(is_active=True), 'property__owner')
+        to_confirm = mine(Payment.objects.filter(payment_status='pending', bill__status='processing'),
+                          'bill__property__owner')
+        unread = ContactMessage.objects.filter(owner=user, is_read=False).count()
 
-        # Potential growth (Total Properties Growth)
-        last_month_properties = own_properties.filter(
-            created_at__date__gte=last_month,
-            created_at__date__lte=today
-        ).count()
-        total_properties = own_properties.count()
-        potential_growth = (last_month_properties / total_properties * 100) if total_properties > 0 else 0
+        is_bnb = profile.host_type == HostType.BNB and not user.is_superuser
+        has_tenancies = tenancies.filter(status__in=[Tenancy.ACTIVE, Tenancy.INVITED]).exists()
+        show_rent = not is_bnb or has_tenancies
 
-        # Revenue current (Monthly Revenue)
-        monthly_revenue = collected(payment_date__year=today.year, payment_date__month=today.month)
+        overdue = bills.filter(status__in=['pending', 'overdue'], due_date__lt=today)
+        collected = ledger.collected(user, payment_date__year=today.year, payment_date__month=today.month)
 
-        # Previous month revenue for growth calculation
-        prev_month_revenue = collected(payment_date__year=last_month.year, payment_date__month=last_month.month)
-
-        revenue_growth = ((monthly_revenue - prev_month_revenue) / prev_month_revenue * 100) if prev_month_revenue > 0 else 0
-
-        # Daily Income (Today's Revenue)
-        daily_income = collected(payment_date=today)
-
-        # Yesterday's income for comparison
-        yesterday = today - timedelta(days=1)
-        yesterday_income = collected(payment_date=yesterday)
-
-        daily_income_growth = ((daily_income - yesterday_income) / yesterday_income * 100) if yesterday_income > 0 else 0
-
-        # Expense current (Monthly Expenses - Maintenance fees)
-        monthly_expenses = own_properties.filter(
-            is_active=True
-        ).aggregate(total=Sum('maintenance_fee'))['total'] or Decimal('0')
-
-        # Previous month expenses
-        prev_month_expenses = own_properties.filter(
-            created_at__date__lte=last_month
-        ).aggregate(total=Sum('maintenance_fee'))['total'] or Decimal('0')
-
-        expense_growth = ((monthly_expenses - prev_month_expenses) / prev_month_expenses * 100) if prev_month_expenses > 0 else 0
-
-        # Update context with stats data
-        context['potential_growth_value'] = f"KSh {float(potential_growth):,.2f}"
-        context['potential_growth_percent'] = f"+{float(potential_growth):.1f}%"
-
-        context['revenue_current_value'] = f"KSh {float(monthly_revenue):,.2f}"
-        context['revenue_current_percent'] = f"+{float(revenue_growth):.0f}%"
-
-        context['daily_income_value'] = f"KSh {float(daily_income):,.2f}"
-        context['daily_income_percent'] = f"{'+' if daily_income_growth >= 0 else ''}{float(daily_income_growth):.1f}%"
-        context['daily_income_class'] = 'text-success' if daily_income_growth >= 0 else 'text-danger'
-        context['daily_income_icon'] = 'arrow-top-right' if daily_income_growth >= 0 else 'arrow-bottom-left'
-
-        context['expense_current_value'] = f"KSh {float(monthly_expenses):,.2f}"
-        context['expense_current_percent'] = f"+{float(expense_growth):.1f}%"
-
-        # ============ CHART DATA ============
-
-        # Line Chart Data (Last 7 days revenue)
-        line_chart_dates = []
-        line_chart_values = []
-
-        for i in range(6, -1, -1):
-            date = today - timedelta(days=i)
-            daily_total = collected(payment_date=date)
-            line_chart_dates.append(date.strftime('%m/%d'))
-            line_chart_values.append(float(daily_total))
-
-        context['line_chart_labels'] = line_chart_dates
-        context['line_chart_data'] = line_chart_values
-
-        # Bar Chart Data (Properties by Type)
-        property_types = own_properties.values('property_type').annotate(
-            count=Count('id')
-        ).order_by('-count')
-
-        bar_chart_labels = []
-        bar_chart_data = []
-
-        type_display = dict(PropertyType.choices)
-
-        for ptype in property_types:
-            bar_chart_labels.append(type_display.get(ptype['property_type'], ptype['property_type']))
-            bar_chart_data.append(ptype['count'])
-
-        context['bar_chart_labels'] = bar_chart_labels
-        context['bar_chart_data'] = bar_chart_data
-
-        # ============ TRANSACTION HISTORY ============
-
-        # Total for doughnut chart
-        total_payments = collected()
-
-        # Payment methods breakdown for doughnut chart
-        payment_methods = ledger.by_method(user)
-
-        doughnut_labels = []
-        doughnut_data = []
-
-        method_display = {
-            'cash': 'Cash',
-            'bank_transfer': 'Bank Transfer',
-            'credit_card': 'Credit Card',
-            'debit_card': 'Debit Card',
-            'check': 'Check',
-            'online': 'Online',
-            'mpesa': 'M-Pesa',
-        }
-
-        for method in payment_methods:
-            doughnut_labels.append(method_display.get(method['payment_method'], method['payment_method']))
-            doughnut_data.append(float(method['total']))
-
-        context['doughnut_labels'] = doughnut_labels
-        context['doughnut_data'] = doughnut_data
-        context['total_transactions_value'] = f"KSh {float(total_payments):,.0f}"
-
-        # Recent transactions list
-        transaction_list = [
-            {
-                'description': f"Payment from {t['who']}",
-                'date': t['payment_date'].strftime('%d %b %Y'),
-                'amount': f"KSh {float(t['amount']):,.0f}",
-            }
-            for t in ledger.recent(user, 2)
+        # Getting started: hidden once everything is done.
+        steps = [
+            ('Add your first ' + ('stay' if is_bnb else 'property'), listings.exists(), reverse('add_property')),
+            ('Add a phone number people can reach you on', bool(profile.phone_number), reverse('edit_profile')),
+            ('Add a photo to every listing', listings.exists() and not listings.filter(main_image='').exists()
+             and not listings.filter(main_image__isnull=True).exists(), reverse('property_list')),
         ]
+        if not is_bnb:
+            steps += [
+                ('Say how tenants should pay you', bool(profile.rent_payment_instructions), reverse('tenant_list')),
+                ('Add your first tenant', has_tenancies, reverse('tenant_add')),
+            ]
 
-        context['recent_transactions'] = transaction_list
-
-        # ============ OPEN PROJECTS (Recent Properties) ============
-
-        recent_properties = own_properties.filter(is_active=True).select_related('owner').order_by('-created_at')[:5]
-
-        open_projects = []
-        for property in recent_properties:
-            open_projects.append({
-                'title': property.title,
-                'description': property.place,
-                'time': property.created_at.strftime('%H:%M'),
-                'time_ago': property.created_at.strftime('%I:%M %p')
-            })
-
-        context['open_projects'] = open_projects
-
-        # ============ BOTTOM STATS CARDS ============
-
-        # Revenue (Total Revenue All Time)
-        total_revenue_all = collected()
-
-        # Sales (Active Properties Value)
-        active_properties_value = own_properties.filter(is_active=True, status='available').aggregate(
-            total=Sum('price')
-        )['total'] or Decimal('0')
-
-        # Purchase (Total Maintenance Fees)
-        total_maintenance = own_properties.filter(is_active=True).aggregate(
-            total=Sum('maintenance_fee')
-        )['total'] or Decimal('0')
-
-        context['revenue_value'] = f"KSh {float(total_revenue_all):,.0f}"
-        context['sales_value'] = f"KSh {float(active_properties_value):,.0f}"
-        context['purchase_value'] = f"KSh {float(total_maintenance):,.0f}"
-
-        # Calculate percentages for bottom stats
-        last_month_revenue = collected(payment_date__gte=last_month, payment_date__lte=today)
-
-        revenue_bottom_growth = ((total_revenue_all - last_month_revenue) / last_month_revenue * 100) if last_month_revenue > 0 else 0
-
-        last_month_sales = own_properties.filter(
-            created_at__date__gte=last_month,
-            created_at__date__lte=today
-        ).aggregate(total=Sum('price'))['total'] or Decimal('0')
-
-        sales_growth = ((active_properties_value - last_month_sales) / last_month_sales * 100) if last_month_sales > 0 else 0
-
-        last_month_maintenance = own_properties.filter(
-            created_at__date__gte=last_month,
-            created_at__date__lte=today
-        ).aggregate(total=Sum('maintenance_fee'))['total'] or Decimal('0')
-
-        purchase_growth = ((total_maintenance - last_month_maintenance) / last_month_maintenance * 100) if last_month_maintenance > 0 else -2.1
-
-        context['revenue_bottom_percent'] = f"+{float(revenue_bottom_growth):.2f}%"
-        context['sales_bottom_percent'] = f"+{float(sales_growth):.1f}%"
-        context['purchase_bottom_percent'] = f"{float(purchase_growth):.1f}%"
-        context['purchase_class'] = 'text-success' if purchase_growth >= 0 else 'text-danger'
-
+        public_path = reverse('home:owner_portfolio', kwargs={'username': user.username})
+        context.update({
+            'is_bnb': is_bnb,
+            'show_rent': show_rent,
+            'profile': profile,
+            'listing_count': listings.count(),
+            'available_count': listings.filter(status='available').count(),
+            'enquiry_count': enquiries.count(),
+            'enquiries': enquiries.select_related('property').order_by('preferred_date')[:5],
+            'unread_messages': unread,
+            'tenant_count': tenancies.filter(status=Tenancy.ACTIVE).count(),
+            'to_confirm': to_confirm.select_related('bill', 'user')[:5],
+            'to_confirm_count': to_confirm.count(),
+            'overdue_bills': overdue.select_related('user', 'property').order_by('due_date')[:5],
+            'owed_total': overdue.aggregate(t=Sum('amount'))['t'] or 0,
+            'revenue_current_value': f'KSh {float(collected):,.2f}',
+            'recent_listings': listings.order_by('-created_at')[:4],
+            'steps': steps,
+            'steps_left': sum(1 for _, done, _url in steps if not done),
+            'public_url': self.request.build_absolute_uri(public_path) if profile.role == 'owner' else '',
+        })
         return context

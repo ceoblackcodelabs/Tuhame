@@ -1,0 +1,40 @@
+{% extends "AdminBase.html" %}
+
+{% block title %}Add tenant{% endblock title %}
+{% block robots %}noindex, nofollow{% endblock robots %}
+
+{% block content %}
+<div class="main-panel">
+  <div class="content-wrapper">
+    <div class="page-header">
+      <h3 class="page-title">Add tenant</h3>
+      <a class="btn btn-outline-secondary" href="{% url 'tenant_list' %}">Back</a>
+    </div>
+    <div class="row"><div class="col-lg-8 mx-auto">
+      <div class="card"><div class="card-body">
+        {% if not has_properties %}
+          <p>You need a property before you can add a tenant.</p>
+          <a class="btn btn-success" href="{% url 'add_property' %}?listing=rent">Add your property</a>
+        {% else %}
+          <p class="card-description">We invite them by email. When they accept they get a tenant number, and rent is billed every month by itself.</p>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="row">
+              {% for field in form %}
+                <div class="{% if field.name == 'property' %}col-12{% else %}col-md-6{% endif %} mb-3">
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.help_text %}<small class="text-muted d-block">{{ field.help_text }}</small>{% endif %}
+                  {% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}
+                </div>
+              {% endfor %}
+            </div>
+            <button class="btn btn-success btn-lg">Send invitation</button>
+          </form>
+        {% endif %}
+      </div></div>
+    </div></div>
+  </div>
+</div>
+{% endblock content %}

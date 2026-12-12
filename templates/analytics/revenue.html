@@ -145,7 +145,7 @@
                   <tr>
                     <td class="text-nowrap">{{ tx.created_at|date:"d M Y, H:i" }}</td>
                     <td>{{ tx.user }}</td>
-                    <td>{{ tx.plan.name }}</td>
+                    <td>{% if tx.plan %}{{ tx.plan.name }}{% else %}{{ tx.offer.title }}{% endif %}</td>
                     <td>{{ tx.phone_number }}</td>
                     <td>KES {{ tx.amount|floatformat:0|intcomma }}</td>
                     <td>

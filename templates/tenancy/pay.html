@@ -1,0 +1,35 @@
+{% extends "home/base.html" %}
+{% load humanize %}
+
+{% block title %}Pay {{ bill.description }} – {{ site_name }}{% endblock title %}
+{% block robots %}noindex, nofollow{% endblock robots %}
+
+{% block content %}
+{% include "tenancy/_styles.html" %}
+<section class="th"><div class="th-wrap" style="max-width:520px"><div class="th-card">
+  <h1 style="font-family:var(--font-display);font-size:1.3rem;margin-top:0">{{ bill.description }}</h1>
+  <div class="th-total">KES {{ bill.amount|floatformat:0|intcomma }}</div>
+  <p style="color:var(--gray-500)">Due {{ bill.due_date|date:"j M Y" }}</p>
+
+  <h2>1. Send the money to your landlord</h2>
+  {% if instructions %}<div class="th-note">{{ instructions }}</div>
+  {% else %}<p>Ask your landlord where to send it.</p>{% endif %}
+  {% if tenancy %}<p>Use <strong>{{ tenancy.unit|default:tenancy.number }}</strong> as the account or reference.</p>{% endif %}
+
+  <h2 style="margin-top:1.25rem">2. Tell us you paid</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div style="margin-bottom:1rem">
+        <label style="display:block;font-weight:600;font-size:.85rem;margin-bottom:.3rem" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<small style="color:#b91c1c">{{ error }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+    <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center">Send to landlord</button>
+    <p style="font-size:.8rem;color:var(--gray-500);text-align:center">Your bill shows as paid once your landlord confirms the money arrived.</p>
+  </form>
+  <a href="{% url 'my_home' %}">&larr; Back to my bills</a>
+</div></div></section>
+{% endblock content %}

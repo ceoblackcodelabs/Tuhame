@@ -367,3 +367,15 @@ label, .col-form-label { color: var(--text-muted) !important; font-size: 0.82rem
 .btn-outline-secondary:hover { background: var(--surface-hover) !important; color: var(--text) !important; }
 .btn-dark:not(.btn-light):not(.btn-secondary) { color: var(--text) !important; border-color: var(--border-strong) !important; }
 .badge-success { background: var(--success) !important; color: #fff !important; }
+
+/* The vendor theme leaves card text white on our white cards. */
+.card, .card .card-body { color: var(--text); }
+
+/* Tables marked .stack become one block per row on phones, so their
+   buttons are never hidden off-screen. */
+@media (max-width: 767px) {
+  .table.stack thead { display: none; }
+  .table.stack, .table.stack tbody, .table.stack tr, .table.stack td { display: block; width: 100%; }
+  .table.stack tr { border: 1px solid rgba(0,0,0,.1); border-radius: 12px; padding: .5rem .75rem; margin-bottom: .75rem; }
+  .table.stack td { border: 0; padding: .3rem 0; text-align: left !important; white-space: normal !important; }
+}

@@ -67,14 +67,14 @@ class ReportListView(LoginRequiredMixin, ListView):
 
         context['total_reports'] = own_reports.count()
         context['recent_reports'] = own_reports.filter(
-            generated_at__date__gte=timezone.now().date() - timezone.timedelta(days=7)
+            generated_at__date__gte=timezone.localdate() - timezone.timedelta(days=7)
         ).count()
 
         context['pending_invoices'] = own_invoices.filter(status='pending').count()
         context['overdue_invoices'] = own_invoices.filter(status='overdue').count()
 
         # Line chart: revenue trend, last 7 days
-        today = timezone.now().date()
+        today = timezone.localdate()
         line_chart_labels = []
         line_chart_data = []
         for i in range(6, -1, -1):
@@ -285,7 +285,7 @@ class ReportGenerateView(LoginRequiredMixin, FormView):
 
         overdue_invoices = owner_invoices.filter(
             status='pending',
-            due_date__lt=timezone.now().date(),
+            due_date__lt=timezone.localdate(),
             due_date__gte=start_date
         ).aggregate(total=Sum('total_amount'))['total'] or Decimal('0')
 

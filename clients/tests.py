@@ -25,7 +25,7 @@ class TestCase(_DjangoTestCase):
 from django.urls import reverse
 from django.utils import timezone
 
-from clients.models import Bill, Payment
+from clients.models import Bill, Payment, Tenancy
 from home.models import ServiceRequest, ServiceReview
 from properties.models import Property
 from users.models import Profile
@@ -68,15 +68,20 @@ class RentCollectionFlowTests(TestCase):
         self.prop = make_property(self.landlord, 'Block A')
         self.other_prop = make_property(self.other_landlord, 'Block Z')
 
+    def tenant_data(self, prop, email, rent='25000'):
+        today = timezone.localdate()
+        return {'property': prop.pk, 'full_name': 'A Tenant', 'email': email, 'monthly_rent': rent,
+                'rent_due_day': min(today.day, 28), 'start_date': today.isoformat()}
+
     def assign(self, tenant, rent='25000'):
+        """Landlord invites, tenant accepts."""
         self.client.force_login(self.landlord)
-        return self.client.post(reverse('tenant_add'), {
-            'property': self.prop.pk,
-            'tenant_email': tenant.email,
-            'monthly_rent': rent,
-            'moved_in_date': timezone.now().date().isoformat(),
-            'generate_first_bill': 'on',
-        })
+        response = self.client.post(reverse('tenant_add'), self.tenant_data(self.prop, tenant.email, rent))
+        invite = Tenancy.objects.get(email=tenant.email)
+        self.client.force_login(tenant)
+        self.client.post(reverse('tenancy_invite', args=[invite.pk, invite.invite_token]), {'decision': 'accept'})
+        self.client.force_login(self.landlord)
+        return response
 
     def test_full_flow(self):
         # 1. landlord assigns two tenants to the same building
@@ -101,16 +106,16 @@ class RentCollectionFlowTests(TestCase):
         self.assertEqual(r.context['total_amount_due'], Decimal('25000.00'))
 
         # 4. tenants can't pay (or even open) someone else's bill
-        self.assertEqual(self.client.get(reverse('tenant_bill_pay', args=[bill2.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse('tenant_bill_pay', args=[bill2.pk])).status_code, 404)
         self.assertEqual(self.client.post(
-            reverse('tenant_bill_pay', args=[bill2.pk]), {'payment_method': 'mpesa'}).status_code, 403)
+            reverse('tenant_bill_pay', args=[bill2.pk]), {'payment_method': 'mpesa'}).status_code, 404)
         bill2.refresh_from_db()
         self.assertEqual(bill2.status, 'pending')
 
         # 5. tenant reports payment -> NOT yet paid; landlord must confirm
         r = self.client.post(reverse('tenant_bill_pay', args=[bill1.pk]),
                              {'payment_method': 'mpesa', 'transaction_id': 'QK7X8Y9Z1A'})
-        self.assertRedirects(r, reverse('my_profile'))
+        self.assertRedirects(r, reverse('my_home'))
         bill1.refresh_from_db()
         self.assertEqual(bill1.status, 'processing')
         payment = Payment.objects.get(bill=bill1)
@@ -153,24 +158,24 @@ class RentCollectionFlowTests(TestCase):
     def test_landlord_cannot_assign_tenant_to_other_landlords_property(self):
         self.client.force_login(self.landlord)
         r = self.client.post(reverse('tenant_add'), {
-            'property': self.other_prop.pk, 'tenant_email': self.tenant1.email,
-            'monthly_rent': '100', 'moved_in_date': timezone.now().date().isoformat(),
+            **self.tenant_data(self.other_prop, self.tenant1.email, '100'),
         })
         self.assertEqual(r.status_code, 200)  # form re-rendered with an error
-        self.assertFalse(Profile.objects.filter(current_property=self.other_prop).exists())
+        self.assertFalse(Tenancy.objects.exists())
 
     def test_remove_tenant(self):
         self.assign(self.tenant1)
         profile = Profile.objects.get(user=self.tenant1)
+        tenancy = Tenancy.objects.get(tenant=self.tenant1)
         self.client.force_login(self.other_landlord)
-        self.assertEqual(self.client.post(reverse('tenant_remove', args=[profile.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('tenant_remove', args=[tenancy.pk])).status_code, 404)
         self.client.force_login(self.landlord)
-        self.client.post(reverse('tenant_remove', args=[profile.pk]))
+        self.client.post(reverse('tenant_remove', args=[tenancy.pk]))
         profile.refresh_from_db()
         self.assertIsNone(profile.current_property)
 
     def test_process_bills_marks_overdue_and_generates_recurring(self):
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.assign(self.tenant1)
         bill = Bill.objects.get(user=self.tenant1)
         bill.due_date = today - timedelta(days=40)
@@ -204,7 +209,7 @@ class UnifiedLedgerTests(TestCase):
         self.other = make_user('other', 'owner', verified_owner=True)
         self.tenant = make_user('tenant')
         self.prop = make_property(self.landlord, 'Block A')
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # System 1: landlord-recorded invoice payment, KES 10,000 cash
         client = Client.objects.create(name='Walk In', email='w@x.com', phone='254700000001')
@@ -230,7 +235,7 @@ class UnifiedLedgerTests(TestCase):
         self.assertEqual(ledger.collected(self.other), Decimal('0'))
         self.assertEqual({m['payment_method']: m['total'] for m in ledger.by_method(self.landlord)},
                          {'cash': Decimal('10000'), 'mpesa': Decimal('25000')})
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.assertEqual(ledger.collected(self.landlord, payment_date=today), Decimal('35000'))
         self.assertEqual(ledger.count(self.landlord, payment_date=today), 2)
         self.assertEqual(len(ledger.recent(self.landlord, 5)), 2)
@@ -245,7 +250,7 @@ class UnifiedLedgerTests(TestCase):
 
     def test_reports_include_both(self):
         from Report.models import Report
-        today = timezone.now().date().isoformat()
+        today = timezone.localdate().isoformat()
         self.client.force_login(self.landlord)
 
         self.client.post(reverse('daily_report'), {'report_date': today})
@@ -279,7 +284,7 @@ class RecurringBacklogTests(TestCase):
     def make_bill(self, days_ago, interval='monthly'):
         return Bill.objects.create(
             property=self.prop, user=self.tenant, bill_type='rent', description='Rent', amount=1000,
-            due_date=timezone.now().date() - timedelta(days=days_ago), is_recurring=True,
+            due_date=timezone.localdate() - timedelta(days=days_ago), is_recurring=True,
             recurrence_interval=interval)
 
     def run_cmd(self):
@@ -291,11 +296,11 @@ class RecurringBacklogTests(TestCase):
         self.run_cmd()
         bills = list(Bill.objects.filter(user=self.tenant).order_by('due_date'))
         expected = [add_periods(first.due_date, 'monthly', k) for k in range(0, 4)]
-        expected = [d for d in expected if d <= timezone.now().date()]
+        expected = [d for d in expected if d <= timezone.localdate() + timedelta(days=7)]
         self.assertEqual([b.due_date for b in bills], expected)
         self.assertGreaterEqual(len(bills), 4)  # 100 days is always at least 3 missed months
         # all past-due ones are overdue, and only the newest keeps recurring
-        self.assertTrue(all(b.status == 'overdue' for b in bills))
+        self.assertTrue(all(b.status == 'overdue' for b in bills if b.due_date < timezone.localdate()))
         self.assertEqual([b.is_recurring for b in bills], [False] * (len(bills) - 1) + [True])
         self.run_cmd()  # idempotent
         self.assertEqual(Bill.objects.filter(user=self.tenant).count(), len(bills))
@@ -330,7 +335,7 @@ class InvoiceRetirementTests(TestCase):
         self.landlord = make_user('landlord', 'owner', verified_owner=True)
         self.tenant = make_user('tenant')
         self.prop = make_property(self.landlord, 'Block A')
-        today = timezone.now().date()
+        today = timezone.localdate()
         account_client = Client.objects.create(user=self.tenant, name='Tenant', email='tenant@example.com',
                                                phone='254700000002')
         walk_in = Client.objects.create(name='Walk In', email='w@x.com', phone='254700000001')
@@ -641,8 +646,8 @@ class OwnerPublicProfileTests(TestCase):
         self.assertIn('assets/css/hame.css', html)
         self.assertNotIn('cdn.tailwindcss.com', html)
         self.assertNotIn('public-profile.css', html)
-        for needle in ('Acme Homes', 'Homes chosen with care', 'Garden Villa', 'City Studio', 'Our listings',
-                       'No reviews yet', 'wa.me/254712345678'):
+        for needle in ('Acme Homes', 'Homes chosen with care', 'Garden Villa', 'City Studio', 'Listings',
+                       'wa.me/254712345678'):
             self.assertIn(needle, html)
         self.assertIn('rel="canonical" href="https://example.test/owners/landlord/"', html)
         self.assertNotIn('<blockquote', html)                # no made-up reviews
@@ -690,6 +695,7 @@ from django.test import Client as DjangoClient
 
 from home.models import Lead
 from Tuhame import formguard
+from subscriptions import mpesa
 
 
 def fresh_token(age=10):
@@ -899,7 +905,8 @@ class FormSecurityEverywhereTests(TestCase):
         self.assertEqual(codes[10:], [429, 429])
 
     def test_payment_gateway_callback_is_never_throttled(self):
-        codes = {self.client.post('/settings/mpesa/subscription-callback/', data='{}', content_type='application/json').status_code
+        url = reverse('subscriptions:subscription_callback', args=[1, mpesa.callback_token(1)])
+        codes = {self.client.post(url, data='{}', content_type='application/json').status_code
                  for _ in range(80)}
         self.assertNotIn(429, codes)
 

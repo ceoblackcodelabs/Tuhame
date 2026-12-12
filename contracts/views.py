@@ -54,8 +54,8 @@ class ContractListView(LoginRequiredMixin, ListView):
         context['pending_contracts'] = own_contracts.filter(status=ContractStatus.PENDING).count()
         context['expiring_soon'] = own_contracts.filter(
             status=ContractStatus.ACTIVE,
-            end_date__gte=timezone.now().date(),
-            end_date__lte=timezone.now().date() + timezone.timedelta(days=30)
+            end_date__gte=timezone.localdate(),
+            end_date__lte=timezone.localdate() + timezone.timedelta(days=30)
         ).count()
 
         context['current_status'] = self.request.GET.get('status', '')
@@ -168,7 +168,7 @@ class ActivateContractView(LoginRequiredMixin, UserPassesTestMixin, View):
         if contract.status in [ContractStatus.DRAFT, ContractStatus.PENDING]:
             contract.status = ContractStatus.ACTIVE
             if not contract.signed_date:
-                contract.signed_date = timezone.now().date()
+                contract.signed_date = timezone.localdate()
             contract.save()
             messages.success(request, f'Contract {contract.contract_number} is now active.')
         else:
@@ -187,7 +187,7 @@ class TerminateContractView(LoginRequiredMixin, UserPassesTestMixin, View):
         contract = get_object_or_404(Contract, pk=pk)
         if contract.status == ContractStatus.ACTIVE:
             contract.status = ContractStatus.TERMINATED
-            contract.termination_date = timezone.now().date()
+            contract.termination_date = timezone.localdate()
             contract.save()
             messages.success(request, f'Contract {contract.contract_number} has been terminated.')
         else:

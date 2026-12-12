@@ -505,11 +505,12 @@ RATELIMIT_RULES = [
     ('property-review-or-viewing', r'^/property/listing/[^/]+/', 15, 3600, 'user'),
     ('move-request', r'^/submit-move-request/$', 10, 3600, 'user'),
     # money: each STK push pops a prompt on someone's phone
-    ('stk-push', r'^/settings/plans/\d+/pay/$', 5, 600, 'user'),
+    ('stk-push', r'^/settings/(plans|offers)/\d+/pay/$', 5, 600, 'user'),
     ('tenant-pay', r'^/clients/bills/\d+/pay/$', 10, 3600, 'user'),
+    ('tenant-invite', r'^/clients/tenants/add/', 30, 3600, 'user'),  # each one sends an email
 ]
 # Server-to-server callbacks must never be throttled by client rules.
-RATELIMIT_EXEMPT = [r'^/settings/mpesa/subscription-callback/$']
+RATELIMIT_EXEMPT = [r'^/settings/mpesa/subscription-callback/\d+/[0-9a-f]{40}/$']
 
 # Public forms that carry {% form_guard %} (honeypot + timing token).
 FORMGUARD_ENABLED = config('FORMGUARD_ENABLED', default=True, cast=bool)

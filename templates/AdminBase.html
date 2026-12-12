@@ -101,7 +101,13 @@
               <span class="menu-title">{% if profile.host_type == 'bnb' %}Stay enquiries{% else %}Viewing requests{% endif %}</span>
             </a>
           </li>
-          {% if request.user.is_superuser or profile.role == 'owner' and profile.is_verified_owner %}
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'analytics:direct_contact' %}">
+              <span class="menu-icon"><i class="mdi mdi-email-outline"></i></span>
+              <span class="menu-title">Messages</span>
+            </a>
+          </li>
+          {% if request.user.is_superuser or profile.is_verified_owner %}
           <li class="nav-item menu-items">
             <a class="nav-link" href="{% url 'analytics:leads' %}">
               <span class="menu-icon"><i class="mdi mdi-chart-bar"></i></span>
@@ -109,21 +115,13 @@
             </a>
           </li>
           {% endif %}
-          {% if request.user.is_superuser %}
-          <li class="nav-item menu-items">
-            <a class="nav-link" href="{% url 'analytics:direct_contact' %}">
-              <span class="menu-icon"><i class="mdi mdi-email-outline"></i></span>
-              <span class="menu-title">Messages</span>
-            </a>
-          </li>
-          {% endif %}
-          {# Tenancy tools: not useful to someone who only hosts short stays. #}
-          {% if request.user.is_superuser or profile.host_type != 'bnb' %}
-          <li class="nav-item nav-category"><span class="nav-link">Tenants &amp; rent</span></li>
+          {# A BnB host sees rent tools only if they also have long-stay tenants. #}
+          {% if request.user.is_superuser or profile.host_type != 'bnb' or request.user.tenancies_created.exists %}
+          <li class="nav-item nav-category"><span class="nav-link">Rent</span></li>
           <li class="nav-item menu-items">
             <a class="nav-link" href="{% url 'tenant_list' %}">
               <span class="menu-icon"><i class="mdi mdi-account-group"></i></span>
-              <span class="menu-title">Tenants</span>
+              <span class="menu-title">Tenants &amp; payments</span>
             </a>
           </li>
           <li class="nav-item menu-items">
@@ -133,18 +131,29 @@
             </a>
           </li>
           <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'report_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-file-chart-outline"></i></span>
+              <span class="menu-title">Reports</span>
+            </a>
+          </li>
+          {% endif %}
+          {% if request.user.is_superuser or profile.host_type == 'manager' %}
+          <li class="nav-item nav-category"><span class="nav-link">Management</span></li>
+          <li class="nav-item menu-items">
             <a class="nav-link" href="{% url 'contract_list' %}">
               <span class="menu-icon"><i class="mdi mdi-file-document-outline"></i></span>
               <span class="menu-title">Contracts</span>
             </a>
           </li>
-          <li class="nav-item nav-category"><span class="nav-link">Money &amp; records</span></li>
           <li class="nav-item menu-items">
             <a class="nav-link" href="{% url 'client_list' %}">
               <span class="menu-icon"><i class="mdi mdi-account-box-outline"></i></span>
               <span class="menu-title">Clients</span>
             </a>
           </li>
+          {% endif %}
+          {% if request.user.is_superuser %}
+          <li class="nav-item nav-category"><span class="nav-link">Old records</span></li>
           <li class="nav-item menu-items">
             <a class="nav-link" href="{% url 'invoice_list' %}">
               <span class="menu-icon"><i class="mdi mdi-cash"></i></span>
@@ -155,12 +164,6 @@
             <a class="nav-link" href="{% url 'payment_list' %}">
               <span class="menu-icon"><i class="mdi mdi-cash-check"></i></span>
               <span class="menu-title">Payments</span>
-            </a>
-          </li>
-          <li class="nav-item menu-items">
-            <a class="nav-link" href="{% url 'report_list' %}">
-              <span class="menu-icon"><i class="mdi mdi-file-chart-outline"></i></span>
-              <span class="menu-title">Reports</span>
             </a>
           </li>
           {% endif %}

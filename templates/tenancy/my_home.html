@@ -1,0 +1,90 @@
+{% extends "home/base.html" %}
+{% load humanize icons phone_filters %}
+
+{% block title %}My home &amp; rent – {{ site_name }}{% endblock title %}
+{% block robots %}noindex, nofollow{% endblock robots %}
+
+{% block content %}
+{% include "tenancy/_styles.html" %}
+<section class="th"><div class="th-wrap">
+  <h1 style="font-family:var(--font-display);font-size:1.6rem;margin:0 0 1rem">My home &amp; rent</h1>
+
+  {% for invite in invitations %}
+    <div class="th-card" style="border-color:var(--gold)">
+      <h2>Invitation: {{ invite.property.title }}</h2>
+      <p>{{ invite.property.owner.get_full_name|default:invite.property.owner.username }} recorded you as a tenant, rent KES {{ invite.monthly_rent|floatformat:0|intcomma }} a month.</p>
+      <a class="btn btn-primary" href="{% url 'tenancy_invite' invite.pk invite.invite_token %}">Review and accept</a>
+    </div>
+  {% endfor %}
+
+  {% if tenancy %}
+    <div class="th-card th-id">
+      {% if qr_code %}<img src="{{ qr_code }}" alt="Your tenant ID QR code">{% endif %}
+      <dl>
+        <div class="th-num">{{ tenancy.number }}</div>
+        <dt>Name</dt><dd>{{ tenancy.display_name }}</dd>
+        <dt>Home</dt><dd>{{ tenancy.property.title }}</dd>
+        {% if tenancy.unit %}<dt>House / unit</dt><dd>{{ tenancy.unit }}</dd>{% endif %}
+        <dt>Rent</dt><dd>KES {{ tenancy.monthly_rent|floatformat:0|intcomma }} on day {{ tenancy.rent_due_day }}</dd>
+        {% if tenancy.deposit %}<dt>Deposit held</dt><dd>KES {{ tenancy.deposit|floatformat:0|intcomma }}</dd>{% endif %}
+        <dt>Since</dt><dd>{{ tenancy.start_date|date:"j M Y" }}</dd>
+      </dl>
+    </div>
+  {% endif %}
+
+  {% if tenancy or due_bills or processing_bills or paid_bills %}
+    <div class="th-card">
+      <h2>To pay</h2>
+      <div class="th-total">KES {{ total_due|floatformat:0|intcomma }}</div>
+      {% for bill in due_bills %}
+        <div class="th-row">
+          <div><strong>{{ bill.description }}</strong>
+            <small{% if bill.due_date < today %} class="th-late"{% endif %}>Due {{ bill.due_date|date:"j M Y" }}{% if bill.due_date < today %} – late{% endif %}</small></div>
+          <div style="display:flex;gap:.75rem;align-items:center"><strong>KES {{ bill.amount|floatformat:0|intcomma }}</strong>
+            <a class="btn btn-primary btn-sm" href="{% url 'tenant_bill_pay' bill.pk %}">Pay</a></div>
+        </div>
+      {% empty %}
+        <p style="color:var(--gray-500);margin:0">Nothing to pay right now.</p>
+      {% endfor %}
+      {% for bill in processing_bills %}
+        <div class="th-row">
+          <div><strong>{{ bill.description }}</strong><small>Waiting for your landlord to confirm</small></div>
+          <strong>KES {{ bill.amount|floatformat:0|intcomma }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if tenancy %}
+    <div class="th-card">
+      <h2>How to pay</h2>
+      {% if instructions %}<div class="th-note">{{ instructions }}</div>
+      {% else %}<p style="color:var(--gray-500)">Ask your landlord where to send the money.</p>{% endif %}
+      <p style="margin:.75rem 0 0">Landlord: <strong>{{ landlord.get_full_name|default:landlord.username }}</strong>
+        {% if landlord_phone %} · <a href="tel:{{ landlord_phone|tel_href }}">{{ landlord_phone }}</a>{% endif %}
+        {% if landlord.email %} · <a href="mailto:{{ landlord.email }}">{{ landlord.email }}</a>{% endif %}</p>
+    </div>
+  {% endif %}
+
+  {% if paid_bills %}
+    <div class="th-card">
+      <h2>Payment history</h2>
+      {% for bill in paid_bills %}
+        <div class="th-row">
+          <div><strong>{{ bill.description }}</strong><small>Paid {{ bill.paid_date|date:"j M Y" }}{% if bill.reference_number %} · {{ bill.reference_number }}{% endif %}</small></div>
+          <strong>KES {{ bill.amount|floatformat:0|intcomma }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not tenancy and not invitations and not paid_bills and not due_bills %}
+    <div class="th-card">
+      <h2>You are not recorded as a tenant yet</h2>
+      <p>Your landlord adds you with your email, <strong>{{ user.email|default:"(add an email to your profile)" }}</strong>. Then open the invitation link they send you. Your tenant number, ID and bills appear here.</p>
+      {% if not user.profile.is_email_verified %}<p style="color:var(--gray-500)">Confirm your email from your profile to see invitations here automatically.</p>{% endif %}
+      <a class="btn btn-primary" href="{% url 'home:properties' %}?listing=rent">Find a place to rent</a>
+    </div>
+  {% endif %}
+</div></section>
+{% endblock content %}
