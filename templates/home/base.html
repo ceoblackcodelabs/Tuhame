@@ -126,7 +126,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="{% static 'assets/images/favicon-16x16.png' %}" />
   <link rel="shortcut icon" type="image/x-icon" href="{% static 'assets/images/favicon.ico' %}" />
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'assets/images/apple-touch-icon.png' %}" />
-  <meta name="theme-color" content="#1b2d55" />
+  <meta name="theme-color" content="#2563EB" />
 
   <!-- ─── VERIFICATION FOR SEARCH CONSOLES ─── -->
   <meta name="google-site-verification" content="2PeCW0qX4IbYBR4KcD4XCO6GBvP1wOJ-NUDHQoqrkrc" />
@@ -150,9 +150,9 @@
   <!--Hidden Input for Auth Status -->
   <input type="hidden" id="user-auth-status" value="{% if user.is_authenticated %}true{% else %}false{% endif %}">
 
-  <a href="#main-content" class="skip-link" style="position:absolute;top:-999px;left:0;background:#1b2d55;color:#fff;padding:0.75rem 1.5rem;z-index:9999;">Skip to main content</a>
+  <a href="#main-content" class="skip-link" style="position:absolute;top:-999px;left:0;background:#0f172a;color:#fff;padding:0.75rem 1.5rem;z-index:9999;">Skip to main content</a>
 
-  <header class="x-header">
+  <header class="x-header {% block nav_class %}{% endblock nav_class %}">
     <div class="x-wrap">
       <a href="{% url 'home:home' %}" class="x-logo" aria-label="2Hame home">
         <img src="{% static 'assets/img/logo-nav.webp' %}" alt="2Hame" class="theme-logo-light" width="120" height="48" decoding="async" />

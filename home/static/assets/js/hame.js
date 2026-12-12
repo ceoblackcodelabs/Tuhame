@@ -47,20 +47,6 @@
     go(0);
   });
 
-  // landing search: tabs choose rent / buy / short stay
-  const search = $('#hero-search');
-  if (search) {
-    const steps = jsonFrom('price-steps');
-    const price = $('select[name=max_price]', search), mode = $('input[name=listing]', search);
-    const pick = value => {
-      mode.value = value;
-      $$('.x-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.mode === value); b.setAttribute('aria-selected', b.dataset.mode === value); });
-      price.innerHTML = '<option value="">No limit</option>' +
-        (steps[value] || []).map(([v, l]) => '<option value="' + esc(v) + '">' + esc(l) + '</option>').join('');
-    };
-    $$('.x-tabs button').forEach(b => b.addEventListener('click', () => pick(b.dataset.mode)));
-    pick(mode.value);
-  }
 
   // save a listing
   const signedIn = ($('#user-auth-status') || {}).value === 'true';

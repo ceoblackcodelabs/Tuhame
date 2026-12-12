@@ -134,50 +134,67 @@
 {% endblock property_schema %}
 
 
+{% block nav_class %}over-hero{% endblock nav_class %}
+
 {% block content %}
 
 <!-- ─── HERO ─── -->
-<section class="x-hero" data-slideshow aria-label="Find, list and manage property in Kenya">
-  {% for slide in hero_slides %}
-    <div class="x-slide{% if forloop.first %} on{% endif %}">
-      {% if slide.media_type == 'video' and slide.video %}
-        <video src="{{ slide.video.url }}" {% if slide.video_poster %}poster="{{ slide.video_poster.url }}"{% endif %} autoplay muted loop playsinline></video>
-      {% elif slide.image %}
-        <img src="{{ slide.image.url }}" alt="" {% if not forloop.first %}loading="lazy"{% endif %}>
-      {% endif %}
-    </div>
-  {% empty %}
-    <div class="x-slide on"><img src="{% static 'assets/Hero/hero-1.png' %}" alt="" fetchpriority="high"></div>
-    <div class="x-slide"><img src="{% static 'assets/Hero/hero-2.png' %}" alt="" loading="lazy"></div>
-    <div class="x-slide"><img src="{% static 'assets/Hero/hero-3.png' %}" alt="" loading="lazy"></div>
-  {% endfor %}
-  <div class="x-wrap">
-    <span class="x-kick">Rent &middot; Buy &middot; Stay &middot; Manage</span>
-    <h1>{% if hero_slides %}{{ hero_slides.0.title|safe }}{% else %}Every property,<br><em>one home</em> for it{% endif %}</h1>
-    <p>{% if hero_slides and hero_slides.0.subtitle %}{{ hero_slides.0.subtitle }}{% else %}Search homes, BnBs, commercial space and land. List your own, run your rentals, or find a trusted pro to fix what breaks.{% endif %}</p>
-    <div class="x-btns">
-      <a class="x-btn x-btn-orange" href="{% if user.is_authenticated %}{% url 'add_property' %}{% else %}{% url 'register' %}{% endif %}">List your property</a>
-      <a class="x-btn x-btn-ghost" href="{% url 'home:properties' %}">Explore {% if total_listings %}{{ total_listings }} {% endif %}listings</a>
-    </div>
-  </div>
-  <div class="x-dots"></div>
-</section>
+<section class="hero2" aria-label="Find your next home in Kenya">
+  <div class="hero2-glow" aria-hidden="true"></div>
+  <div class="hero2-grid">
+    <div class="hero2-copy">
+      <span class="hero2-eyebrow">Homes &middot; Services &middot; Rent management</span>
+      <h1 class="hero2-title">Find the right home. <em>Run your rentals</em> without the chase.</h1>
+      <p class="hero2-sub">{{ site_name }} helps renters find verified homes, landlords list for free, and collect rent from one dashboard &mdash; while tenants keep track of every bill in their own portal.</p>
 
-<div class="x-dock">
-  <div class="x-wrap">
-    <div class="x-tabs" role="tablist" aria-label="What are you looking for?">
-      {% for value, label in modes %}<button type="button" role="tab" data-mode="{{ value }}" {% if forloop.first %}class="on"{% endif %}>{{ label }}</button>{% endfor %}
+      <form method="get" action="{% url 'home:properties' %}" class="hero2-search" role="search" aria-label="Search properties">
+        <span class="hero2-search-icon" aria-hidden="true">{% icon "search" %}</span>
+        <span class="hero2-search-text">
+          <small>Tuhame marketplace</small>
+          <input class="live-search" type="text" name="search" placeholder="Search homes by area, estate or name" value="{{ request.GET.search }}" aria-label="Search properties by location or name" />
+        </span>
+        <button type="submit" class="hero2-search-go" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+
+      <div class="hero2-actions">
+        <a href="{% url 'home:properties' %}" class="hero2-btn hero2-btn-solid hero2-btn-wide">{% icon "neighborhood" %} Explore homes</a>
+        <a href="{% url 'home:property_map' %}" class="hero2-btn hero2-btn-ghost">{% icon "map" %} View map</a>
+        <a href="{% url 'home:services' %}" class="hero2-btn hero2-btn-ghost">{% icon "edit" %} Find services</a>
+        <a href="{% if user.is_authenticated %}{% url 'edit_profile' %}{% else %}{% url 'register' %}{% endif %}" class="hero2-btn hero2-btn-ghost hero2-btn-wide">{% icon "edit" %} List a property &amp; collect rent</a>
+      </div>
     </div>
-    <form class="x-search" id="hero-search" action="{% url 'home:properties' %}" method="get" role="search">
-      <input type="hidden" name="listing" value="rent">
-      <label><span>Where</span><input name="q" placeholder="Area, town or name" autocomplete="off"></label>
-      <label><span>Type</span><select name="property_type"><option value="">Any type</option>{% for c in categories %}<option value="{{ c.value }}">{{ c.label }}</option>{% endfor %}</select></label>
-      <label><span>Max price</span><select name="max_price"><option value="">No limit</option></select></label>
-      <button class="x-btn x-btn-teal" type="submit">{% icon "search" %} Search</button>
-    </form>
+
+    <div class="hero2-visual" aria-hidden="true">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="ph-hello">Hi, Wanjiru <span>&#128075;</span></div>
+          <div class="ph-card">
+            <small>Rent due &middot; Kilimani, Apt 4B</small>
+            <strong>KES 45,000</strong>
+            <span class="ph-due">Due 5 Nov &middot; 3 days</span>
+            <div class="ph-pay">Pay rent</div>
+          </div>
+          <div class="ph-title">Your bills</div>
+          <div class="ph-row"><i class="ph-dot ph-ok"></i><div><b>October rent</b><small>Paid &middot; confirmed by landlord</small></div><em>45,000</em></div>
+          <div class="ph-row"><i class="ph-dot ph-wait"></i><div><b>Water</b><small>Awaiting confirmation</small></div><em>1,200</em></div>
+          <div class="ph-row"><i class="ph-dot ph-due"></i><div><b>Service charge</b><small>Due 5 Nov</small></div><em>2,500</em></div>
+        </div>
+      </div>
+      <div class="phone phone-back">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="ph-title">Landlord dashboard</div>
+          <div class="ph-stat"><small>Collected this month</small><strong>KES 312,000</strong></div>
+          <div class="ph-bar"><span style="width:82%"></span></div>
+          <small class="ph-muted">18 of 22 tenants paid</small>
+          <div class="ph-row"><i class="ph-dot ph-ok"></i><div><b>Block A &middot; 4B</b><small>Paid</small></div></div>
+          <div class="ph-row"><i class="ph-dot ph-due"></i><div><b>Block A &middot; 7C</b><small>Overdue 3 days</small></div></div>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
-{{ price_steps|json_script:"price-steps" }}
+</section>
 
 <section class="x-section" id="solutions" aria-labelledby="solutions-title">
   <div class="x-wrap">

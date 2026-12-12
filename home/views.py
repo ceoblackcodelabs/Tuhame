@@ -34,24 +34,15 @@ class HomeView(TemplateView):
         active = Property.objects.filter(is_active=True)
         available = active.filter(status=PropertyStatus.AVAILABLE).select_related('owner__profile')
 
-        counts_by_type = dict(active.values_list('property_type').annotate(n=Count('pk')).order_by())
         context.update({
             'featured': available.order_by('-created_at')[:8],
-            'modes': MODE_LABELS,
             'mode_counts': mode_counts(active),
-            'price_steps': {str(mode): steps for mode, steps in PRICE_STEPS.items()},
-            'categories': [
-                {'value': value, 'label': label, 'count': counts_by_type[value]}
-                for value, label in PropertyType.choices if counts_by_type.get(value)
-            ],
             'total_listings': active.count(),
             'map_points': map_points(
                 available.filter(latitude__isnull=False, longitude__isnull=False)[:MAP_POINT_LIMIT]
             ),
             'plans': SubscriptionPlan.objects.filter(is_active=True),
-            # Admin-managed. The template has fixed fallbacks for an empty
-            # hero; testimonials only ever show real, published ones.
-            'hero_slides': HeroSlide.objects.filter(is_active=True),
+            # Testimonials only ever show real, published ones.
             'testimonials': Testimonial.objects.filter(is_published=True)[:6],
             'partners': Partner.objects.filter(is_active=True),
         })
