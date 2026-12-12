@@ -7,6 +7,7 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Jost:wght@300;400;500;600;700&display=swap');
 
+:root { color-scheme: only light; }
 :root {
   --pp-gold: #B8935A;
   --pp-gold-light: #D4B483;
@@ -30,14 +31,6 @@
      variable outright) so every existing calc(var(--pp-topbar-h) + Npx)
      below still resolves correctly without hunting down each usage. */
   --pp-topbar-h: 0px;
-}
-
-[data-pp-theme="dark"] {
-  --pp-bg: #0B0B0C;
-  --pp-surface: #16161A;
-  --pp-text: #F2F0EB;
-  --pp-text-muted: #9C9A96;
-  --pp-border: #2A2A2E;
 }
 
 * { box-sizing: border-box; }
@@ -229,19 +222,7 @@ a { color: inherit; text-decoration: none; }
 
 .pp-btn-outline:hover { border-color: var(--pp-gold); }
 
-.pp-theme-toggle {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid var(--pp-border);
-  background: var(--pp-surface);
-  color: var(--pp-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
+
 
 .pp-hero {
   position: relative;
@@ -1462,12 +1443,11 @@ a { color: inherit; text-decoration: none; }
    Odd sections (About, Listings, Connect) sit on deep black; even
    sections (Categories, Reviews) sit on a lighter charcoal shade - two
    distinct, fully-opaque tones of black, not a translucent tint (the
-   old dark-mode --pp-alt-bg was only 8% opacity over an already-black
+   old --pp-alt-bg was only 8% opacity over an already-black
    page background, which was visually almost identical to no tint at
    all). A hairline border marks the seam between every section so the
    alternation actually reads as sections, not one continuous field. */
 :root { --pp-alt-bg: rgba(184,147,90,0.06); }
-[data-pp-theme="dark"] { --pp-alt-bg: var(--pp-black-soft); }
 
 .pp-bg-light { background: var(--pp-alt-bg); }
 .pp-bg-default { background: var(--pp-bg); }
@@ -1568,32 +1548,9 @@ a { color: inherit; text-decoration: none; }
    specificity resolve by source order regardless of which one is
    inside a media query, so a later unconditional rule would otherwise
    cancel out the media query's display:flex even while it's active. */
-.pp-nav-theme-toggle {
-  display: none;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.65rem;
-  width: 100%;
-  height: auto;
-  border-radius: 0;
-  margin-top: auto;
-  padding-top: 1.5rem;
-  padding-left: 0;
-  padding-right: 0;
-  padding-bottom: 0;
-  border-top: 1px solid var(--pp-border);
-  border-left: none;
-  border-right: none;
-  border-bottom: none;
-  background: none;
-  color: var(--pp-text);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
 
-.pp-nav-theme-toggle-label { flex: 1; text-align: left; }
+
+
 
 @media (max-width: 860px) {
   .pp-hamburger { display: flex; }
@@ -1602,7 +1559,7 @@ a { color: inherit; text-decoration: none; }
      visible inline (desktop) - once it collapses into the drawer below
      860px, .pp-nav-theme-toggle inside that drawer takes over instead,
      so this doesn't just duplicate it as a second control up top. */
-  .pp-header-actions > .pp-theme-toggle { display: none; }
+
 
   .pp-header-nav {
     position: fixed;
@@ -1630,9 +1587,7 @@ a { color: inherit; text-decoration: none; }
 
   .pp-header-nav-actions .pp-btn { width: 100%; justify-content: center; }
 
-  .pp-nav-theme-toggle {
-    display: flex;
-  }
+
 }
 
 /* ── Hero: animated counters ── */

@@ -2,41 +2,6 @@
    2Hame – Main JavaScript
    ============================================ */
 
-// ─── Dark Mode ───
-const darkToggleBtns = document.querySelectorAll('.dark-toggle');
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-
-function setTheme(dark) {
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  localStorage.setItem('2Hame-theme', dark ? 'dark' : 'light');
-  darkToggleBtns.forEach(btn => {
-    const icon = btn.querySelector('.dark-toggle-icon');
-    const label = btn.querySelector('.dark-toggle-label');
-    if (icon) {
-      icon.textContent = dark ? '☀️' : '🌙';
-    } else {
-      btn.innerHTML = dark ? '☀️' : '🌙';
-    }
-    if (label) {
-      label.textContent = dark ? 'Light Mode' : 'Dark Mode';
-    }
-  });
-}
-
-const savedTheme = localStorage.getItem('2Hame-theme');
-if (savedTheme) {
-  setTheme(savedTheme === 'dark');
-} else {
-  setTheme(prefersDark.matches);
-}
-
-darkToggleBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    setTheme(!isDark);
-  });
-});
-
 // ─── Navbar scroll ───
 const navbar = document.querySelector('.navbar');
 if (navbar) {

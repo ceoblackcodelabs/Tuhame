@@ -410,11 +410,6 @@
         </div>
       </div>
 
-      <div style="text-align:center;margin-top:1rem;">
-        <button type="button" class="dark-toggle" style="background:var(--gray-100);border-radius:var(--radius-full);padding:0.4rem 1rem;font-size:0.85rem;color:var(--gray-600);border:none;cursor:pointer;" onclick="toggleDarkMode()">
-          {% icon "moon" %} Toggle Dark Mode
-        </button>
-      </div>
     </div>
   </div>
 </div>
@@ -468,16 +463,6 @@
       toast.classList.remove('show');
       setTimeout(() => toast.remove(), 400);
     }, 1500);
-  }
-
-  function toggleDarkMode() {
-    document.body.classList.toggle('dark-mode');
-    const btn = document.querySelector('.dark-toggle');
-    if (document.body.classList.contains('dark-mode')) {
-      btn.textContent = '☀️ Toggle Light Mode';
-    } else {
-      btn.textContent = '🌙 Toggle Dark Mode';
-    }
   }
 
   // Password strength checker

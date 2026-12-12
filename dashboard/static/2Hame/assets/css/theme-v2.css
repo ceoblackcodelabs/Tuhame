@@ -13,50 +13,44 @@
    new image assets - just CSS custom properties and rules.
    ───────────────────────────────────────────────────────────── */
 
-:root,
-[data-theme="dark"] {
-  --bg: #081910;
-  --surface: #102118;
-  --surface-2: #142b20;
-  --surface-hover: #193326;
-  --border: rgba(255,255,255,0.08);
-  --border-strong: rgba(255,255,255,0.14);
-  --text: #eef6f2;
-  --text-muted: #96b3a4;
-  --text-faint: #5e756a;
+:root {
+  --bg: #f5f8f6;
+  --surface: #ffffff;
+  --surface-2: #f8faf9;
+  --surface-hover: #eef4f0;
+  --border: rgba(10,33,23,0.10);
+  --border-strong: rgba(10,33,23,0.18);
+  --text: #14261d;
+  --text-muted: #4d6157;
+  --text-faint: #6a7d73;
 
   --primary: #1f8a57;
   --primary-dark: #146c43;
-  --primary-light: #6fd39b;
+  --primary-light: #146c43;
   --primary-tint: rgba(31,138,87,0.12);
 
-  --success: #22C55E;
+  --success: #15803d;
   --success-tint: rgba(34,197,94,0.14);
-  --warning: #F59E0B;
+  --warning: #a16207;
   --warning-tint: rgba(245,158,11,0.14);
-  --danger: #EF4444;
+  --danger: #dc2626;
   --danger-tint: rgba(239,68,68,0.14);
-  --info: #289e63;
+  --info: #1b7a4b;
   --info-tint: rgba(40,158,99,0.14);
 
   --radius-sm: 7px;
   --radius: 10px;
   --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.24);
-  --shadow: 0 4px 16px rgba(0,0,0,0.28);
-  --shadow-lg: 0 12px 32px rgba(0,0,0,0.36);
+  --shadow-sm: 0 1px 2px rgba(10,33,23,0.06);
+  --shadow: 0 4px 16px rgba(10,33,23,0.08);
+  --shadow-lg: 0 12px 32px rgba(10,33,23,0.14);
   --sidebar-w: 248px;
 
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Light mode removed entirely - the dashboard is dark-only now. :root
-   above already carries the dark values unconditionally (not gated
-   behind [data-theme="dark"] alone), so simply deleting the old
-   [data-theme="light"] override block here is sufficient: nothing sets
-   data-theme="light" anymore (see AdminBase.html - the toggle button and
-   its JS were removed with this), and even if something still did, there
-   would be no matching CSS left to change anything. */
+/* The dashboard is light, like the rest of the site. */
+:root { color-scheme: only light; }
 
 /* ── Base ── */
 body {
@@ -165,7 +159,7 @@ hr, .dropdown-divider { border-color: var(--border) !important; }
 }
 .sidebar .nav-item.active > .nav-link,
 .sidebar .nav-item .nav-link.active {
-  color: #fff !important;
+  color: var(--primary-dark) !important;
   background: var(--primary-tint);
   border-right: 2.5px solid var(--primary);
   font-weight: 600;
@@ -364,3 +358,12 @@ label, .col-form-label { color: var(--text-muted) !important; font-size: 0.82rem
 /* ── Misc cleanup ── */
 .grid-margin { margin-bottom: 1.5rem !important; }
 .stretch-card > .card { width: 100%; }
+
+/* The vendor theme under this file is dark: give its white text a light-page colour. */
+.table th, .table td { color: var(--text); }
+.preview-list p, .preview-item { color: var(--text-muted); }
+.custom-value { color: var(--text) !important; }
+.btn-outline-secondary { color: var(--text-muted) !important; border-color: var(--border-strong) !important; }
+.btn-outline-secondary:hover { background: var(--surface-hover) !important; color: var(--text) !important; }
+.btn-dark:not(.btn-light):not(.btn-secondary) { color: var(--text) !important; border-color: var(--border-strong) !important; }
+.badge-success { background: var(--success) !important; color: #fff !important; }

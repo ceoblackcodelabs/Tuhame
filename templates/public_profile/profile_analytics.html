@@ -166,9 +166,8 @@
 window.addEventListener('load', function () {
   if (typeof Chart === 'undefined') return;
 
-  var isDark = document.documentElement.getAttribute('data-pp-theme') === 'dark';
-  var textColor = isDark ? '#9C9A96' : '#6B6B70';
-  var gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  var textColor = '#6B6B70';
+  var gridColor = 'rgba(0,0,0,0.06)';
 
   var labels = JSON.parse(document.getElementById('pp-chart-labels').textContent);
   var values = JSON.parse(document.getElementById('pp-chart-values').textContent);

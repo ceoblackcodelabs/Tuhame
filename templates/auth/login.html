@@ -222,12 +222,6 @@
         </div>
       </div>
 
-      <!-- Dark mode toggle -->
-      <div style="text-align:center;margin-top:1rem;">
-        <button type="button" class="dark-toggle" style="background:var(--gray-100);border-radius:var(--radius-full);padding:0.4rem 1rem;font-size:0.85rem;color:var(--gray-600);border:none;cursor:pointer;" onclick="toggleDarkMode()">
-          {% icon "moon" %} Toggle Dark Mode
-        </button>
-      </div>
     </div>
   </div>
 </div>
@@ -248,16 +242,6 @@
   function socialLogin(provider) {
     // Handle social login
     alert('Social login with ' + provider + ' coming soon!');
-  }
-
-  function toggleDarkMode() {
-    document.body.classList.toggle('dark-mode');
-    const btn = document.querySelector('.dark-toggle');
-    if (document.body.classList.contains('dark-mode')) {
-      btn.textContent = '☀️ Toggle Light Mode';
-    } else {
-      btn.textContent = '🌙 Toggle Dark Mode';
-    }
   }
 
   // ── Auth left-panel image carousel with changing headline ──

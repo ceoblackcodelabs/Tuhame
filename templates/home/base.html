@@ -172,7 +172,6 @@
         <li role="none"><a href="{% url 'home:contact' %}" class="nav-link" role="menuitem">Support</a></li>
       </ul>
       <div class="nav-actions">
-        <button class="dark-toggle" aria-label="Toggle dark mode">{% icon "moon" %}</button>
 
         <!-- Profile Dropdown -->
         <div class="profile-dropdown" id="profile-dropdown">
@@ -231,10 +230,6 @@
     <a href="{% url 'home:services' %}">{% icon "edit" %} Services</a>
     <a href="{% url 'home:mover_map' %}">{% icon "truck" %} Movers Marketplace</a>
     <a href="{% url 'my_profile' %}">{% icon "user" %} Profile</a>
-    <button type="button" class="dark-toggle" aria-label="Toggle dark mode">
-      <span class="dark-toggle-icon">{% icon "moon" %}</span>
-      <span class="dark-toggle-label">Dark Mode</span>
-    </button>
     <div class="mobile-actions">
       {% if request.user.is_authenticated %}
         <a href="{% url 'my_profile' %}" class="btn btn-outline-dark btn-sm">{% icon "user" %} Profile</a>
