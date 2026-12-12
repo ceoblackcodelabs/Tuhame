@@ -133,7 +133,9 @@
 
 {% block nav_class %}over-hero{% endblock nav_class %}
 
-{% block inject_css %}<link rel="stylesheet" href="{% static 'assets/vendor/leaflet/leaflet.css' %}" />{% endblock inject_css %}
+{% block inject_css %}<link rel="stylesheet" href="{% static 'assets/vendor/leaflet/leaflet.css' %}" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&display=swap" />
+<link rel="stylesheet" href="{% static 'assets/css/orbit.css' %}" />{% endblock inject_css %}
 
 {% block content %}
 
@@ -461,25 +463,28 @@
 </section>
 
 <!-- ─── CATEGORIES ─── -->
-<section class="section" style="background:var(--light-bg);" aria-labelledby="categories-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="categories-heading" class="section-title">Browse by Category</h2>
-      <p class="section-subtitle">Find exactly the type of home you're looking for — or list yours</p>
-    </div>
-    <div class="categories-grid">
-      {% for category in categories %}
-        <a href="{% url 'home:properties' %}?property_type={{ category.type }}" class="category-card fade-up" title="Browse {{ category.label }} in Kenya">
-          <span class="category-icon">{% icon category.icon %}</span>
-          <div class="category-name">{{ category.label }}</div>
-          <div class="category-count">{{ category.count|default:"0" }} listings</div>
-        </a>
-      {% empty %}
-        <p style="grid-column:1/-1;text-align:center;color:var(--gray-400);">No categories available</p>
-      {% endfor %}
-    </div>
+{% if categories %}
+<section id="categories" class="orbit" aria-labelledby="categories-heading">
+  <div class="orbit-mid">
+    <p class="orbit-eyebrow">Browse by category</p>
+    <h2 id="categories-heading"><b>{{ categories|length }} categor{{ categories|length|pluralize:"y,ies" }}.</b><br /><i>One marketplace.</i></h2>
+    <p class="orbit-lead">Find exactly the type of place you're looking for, or list yours.</p>
+    <a class="orbit-btn" href="{% url 'home:properties' %}">Browse all listings &rarr;</a>
+    {% if categories|length > 8 %}
+    <p class="orbit-more">
+      {% for category in categories|slice:"8:" %}<a href="{% url 'home:properties' %}?property_type={{ category.type }}">{{ category.label }}</a>{% endfor %}
+    </p>
+    {% endif %}
   </div>
+  {% for category in categories|slice:":8" %}
+  <a class="orbit-card orbit-card{{ forloop.counter }}" href="{% url 'home:properties' %}?property_type={{ category.type }}">
+    <small>{% if category.count %}{{ category.count }} listing{{ category.count|pluralize }}{% else %}List yours{% endif %}</small>
+    <h3>{{ category.label }}</h3>
+    <p>{{ category.blurb }}</p>
+  </a>
+  {% endfor %}
 </section>
+{% endif %}
 
 <!-- ─── WHY 2Hame ─── -->
 <section class="section features-bg" aria-labelledby="features-heading">
@@ -766,4 +771,7 @@
 {% include 'home/_lead_popup.html' %}
 
 {% endblock content %}
-{% block vendor_js %}<script src="{% static 'assets/vendor/leaflet/leaflet.js' %}" defer></script>{% endblock vendor_js %}
+{% block vendor_js %}<script src="{% static 'assets/vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'assets/vendor/gsap/gsap.min.js' %}" defer></script>
+<script src="{% static 'assets/vendor/gsap/ScrollTrigger.min.js' %}" defer></script>
+<script src="{% static 'assets/js/orbit.js' %}" defer></script>{% endblock vendor_js %}

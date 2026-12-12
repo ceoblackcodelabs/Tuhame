@@ -24,6 +24,27 @@ def lister_name(user):
     return (profile and profile.owner_brand_name) or user.get_full_name() or user.username
 
 
+CATEGORY_BLURBS = {
+    'apartment': 'Flats to rent, buy or stay in.',
+    'house': 'Standalone homes and townhouses.',
+    'villa': 'Spacious homes with room to spare.',
+    'studio': 'Compact, self-contained units.',
+    'room': 'Single rooms and shared living.',
+    'cottage': 'Cabins and quiet getaways.',
+    'bnb': 'Short stays and guest houses.',
+    'hotel': 'Hotels and lodges.',
+    'residential': 'Places to live, to rent or to buy.',
+    'commercial': 'Premises and buildings for business.',
+    'office': 'Offices and workspaces.',
+    'shop': 'Shops and retail space.',
+    'event_space': 'Venues for events and meetings.',
+    'land': 'Plots and land for sale or lease.',
+    'industrial': 'Warehouses, yards and factories.',
+    'school': 'Schools and learning facilities.',
+    'other': 'Everything that does not fit the rest.',
+}
+
+
 class HomeView(ListView):
     model = Property
     context_object_name = "properties"
@@ -100,8 +121,10 @@ class HomeView(ListView):
                 'type': property_type[0],
                 'label': property_type[1],
                 'count': counts_by_type.get(property_type[0], 0),
-                'icon': self.get_category_icon(property_type[0])
+                'blurb': CATEGORY_BLURBS.get(property_type[0], ''),
             })
+        # Busiest first: the first eight orbit the heading, any others sit under it.
+        categories.sort(key=lambda category: -category['count'])
         context['categories'] = categories
         context['total_active_properties'] = Property.objects.filter(is_active=True).count()
 
@@ -129,28 +152,6 @@ class HomeView(ListView):
         )
 
         return context
-
-    def get_category_icon(self, property_type):
-        """
-        Icon name (used with the {% icon %} template tag) for a property
-        type. Keyed on properties.models.PropertyType's actual choices -
-        the old version used emoji and included keys ('apartment',
-        'rental', 'villa') that were never real PropertyType values, while
-        missing real ones ('hotel', 'school'), so those silently always
-        fell back to the default icon.
-        """
-        icons = {
-            'bnb': 'bed',
-            'hotel': 'hotel',
-            'school': 'school',
-            'residential': 'home',
-            'commercial': 'building',
-            'land': 'trees',
-            'industrial': 'factory',
-            'office': 'building',
-            'shop': 'building',
-        }
-        return icons.get(property_type, 'home')
 
 
 class PropertiesListView(ListView):

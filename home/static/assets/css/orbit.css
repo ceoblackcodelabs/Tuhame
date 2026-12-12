@@ -1,0 +1,66 @@
+/* "Browse by category": cards that orbit the heading. */
+.orbit { position: relative; display: grid; place-items: center; min-height: max(100vh, 780px); padding: 70px 0; overflow: hidden;
+  color: var(--jungle-deep); background: radial-gradient(75% 65% at 50% 50%, #e3f1e8 0, #f8fcfa 100%); }
+/* drifting light */
+.orbit::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 340px 290px at var(--light-x, 50%) var(--light-y, 50%), rgba(217, 162, 27, .22), transparent 72%); }
+/* breathing rings */
+.orbit::before { content: ""; position: absolute; inset: -10%; z-index: 1; pointer-events: none;
+  background: repeating-radial-gradient(circle at 50% 50%, transparent 0 120px, rgba(15, 81, 50, .16) 121px 122px);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 15%, transparent 70%); mask-image: radial-gradient(circle at 50% 50%, #000 15%, transparent 70%);
+  animation: orbit-rings 9s ease-in-out infinite alternate; }
+@keyframes orbit-rings { to { transform: scale(1.14); } }
+@keyframes orbit-float { 50% { translate: 0 -10px; } }
+
+.orbit-mid { position: relative; z-index: 3; display: grid; justify-items: center; gap: 18px; text-align: center; padding: 0 20px; max-width: 700px; }
+.orbit-mid p { margin: 0; }
+.orbit-eyebrow { display: flex; align-items: center; gap: 14px; font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-text); }
+.orbit-eyebrow::before { content: ""; width: 30px; height: 2px; background: var(--gold); }
+.orbit-mid h2 { font-size: clamp(2.4rem, 11vw, 4.4rem); line-height: 1.02; letter-spacing: -.02em; }
+.orbit-mid h2 b { font-weight: 800; color: var(--jungle-deep); }
+.orbit-mid h2 i { font-family: 'Playfair Display', Georgia, serif; font-weight: 500; color: #b07f0a; }
+.orbit-lead { max-width: 30em; text-wrap: balance; color: #46594e; font-size: 1.05rem; }
+.orbit-btn { display: inline-block; padding: .9em 1.8em; border-radius: 999px; background: var(--jungle); color: #fff; font-weight: 700; box-shadow: 0 14px 30px -14px rgba(10, 33, 23, .6); transition: transform .25s, background .25s; }
+.orbit-btn:hover { background: var(--jungle-deep); color: #fff; transform: translateY(-2px); }
+.orbit-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.orbit-more a { padding: .3rem .8rem; border: 1px solid #cfe0d5; border-radius: 999px; background: #fff; font-size: .82rem; font-weight: 600; color: var(--jungle); }
+
+.orbit-card { position: absolute; z-index: 2; display: block; width: min(220px, 23vw); padding: 16px 18px; border-radius: 20px; color: inherit;
+  background: linear-gradient(145deg, #fff, #f7faf8); border: 1px solid #d8e6dd; box-shadow: 0 22px 44px -26px rgba(10, 33, 23, .45);
+  animation: orbit-float 7s ease-in-out infinite; transition: border-color .3s, box-shadow .4s; will-change: transform, filter; }
+.orbit-card:hover, .orbit-card:focus-visible { color: inherit; border-color: var(--gold); box-shadow: 0 26px 54px -22px rgba(217, 162, 27, .55); }
+.orbit-card small { display: block; margin-bottom: 4px; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: #6b7d72; }
+.orbit-card h3 { margin: 0; font-size: 1.15rem; line-height: 1.2; color: var(--jungle); }
+.orbit-card p { margin: 4px 0 0; font-size: .85rem; line-height: 1.4; color: #46594e; }
+
+.orbit-card1 { left: 11%; top: 11%; rotate: -6deg; }
+.orbit-card2 { left: 3%; bottom: 8%; rotate: 4deg; animation-delay: -2s; }
+.orbit-card3 { right: 11%; top: 11%; rotate: 5deg; animation-delay: -4s; }
+.orbit-card4 { right: 3%; bottom: 8%; rotate: -4deg; animation-delay: -5.5s; }
+.orbit-card5 { left: calc(50% - min(110px, 11.5vw)); top: 3%; animation-delay: -1s; }
+.orbit-card6 { left: calc(50% - min(110px, 11.5vw)); bottom: 3%; animation-delay: -2.7s; }
+.orbit-card7 { left: 3%; top: 39%; animation-delay: -3.8s; }
+.orbit-card8 { right: 3%; top: 39%; animation-delay: -5s; }
+
+/* while the section is pinned it fills the screen and the header steps aside */
+.orbit.pinned { min-height: 100vh; min-height: 100svh; padding: 0; }
+.navbar { transition: transform .35s, background .3s; }
+.navbar.tucked { transform: translateY(-100%); }
+
+@media (min-width: 901px) {
+  .orbit-mid h2 { font-size: clamp(2.2rem, min(5.6vw, 9vh), 5.4rem); }
+}
+@media (min-width: 901px) and (max-height: 700px) {
+  .orbit-card { padding: 11px 14px; }
+  .orbit-card p { display: none; }
+  .orbit-mid { gap: 12px; }
+}
+@media (max-width: 900px) {
+  .orbit { min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; place-items: stretch; gap: 12px; padding: 64px 18px; }
+  .orbit::before { display: none; }
+  .orbit-mid { grid-column: 1 / -1; margin-bottom: 16px; padding: 0; justify-self: center; }
+  .orbit-card { position: relative; inset: auto; width: auto; padding: 14px 12px; rotate: 0deg; animation: none; }
+  .orbit-card h3 { font-size: 1rem; }
+  .orbit-card p { font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .orbit-card, .orbit::before { animation: none; } }
