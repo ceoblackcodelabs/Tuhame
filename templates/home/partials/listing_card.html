@@ -1,0 +1,29 @@
+{% load icons humanize %}
+{# Listing card. Needs `p` (Property). Optional: `card_url` to override the detail link, `wa_name` for the WhatsApp greeting. #}
+{% firstof card_url p.get_absolute_url as href %}
+<article class="x-card" data-slug="{{ p.slug }}">
+  <div class="x-media">
+    {% if p.main_image %}<img src="{{ p.main_image.url }}" alt="{{ p.title }}" loading="lazy" decoding="async" width="800" height="600">{% else %}<span class="x-noimg">{% icon "home" size=34 %}</span>{% endif %}
+    <div class="x-badges">
+      <span class="x-badge x-badge-{{ p.listing_type }}">{% if p.listing_type == 'short_stay' %}Short stay{% elif p.listing_type == 'sale' %}For sale{% else %}For rent{% endif %}</span>
+      {% if p.status != 'available' %}<span class="x-badge x-badge-muted">{{ p.get_status_display }}</span>{% endif %}
+    </div>
+    <button type="button" class="x-save" data-save="{{ p.pk }}" aria-pressed="false" aria-label="Save {{ p.title }}">{% icon "heart-outline" size=18 %}</button>
+    <div class="x-price">KES {{ p.price|floatformat:"0"|intcomma }}{% if p.price_suffix %} <small>{{ p.price_suffix }}</small>{% endif %}</div>
+  </div>
+  <div class="x-card-body">
+    <h3><a href="{{ href }}">{{ p.title }}</a></h3>
+    <p class="x-loc">{% icon "map-pin" size=14 %} {{ p.place|default:p.address }}</p>
+    <ul class="x-chips">
+      <li>{{ p.get_property_type_display }}</li>
+      {% if p.bedrooms %}<li>{{ p.bedrooms }} bed{{ p.bedrooms|pluralize }}</li>{% endif %}
+      {% if p.listing_type == 'short_stay' and p.max_guests %}<li>{{ p.max_guests }} guest{{ p.max_guests|pluralize }}</li>{% elif p.bathrooms %}<li>{{ p.bathrooms|floatformat:"-1" }} bath</li>{% endif %}
+    </ul>
+    <div class="x-card-actions">
+      <a class="x-btn x-btn-navy" href="{{ href }}">View details</a>
+      {% if p.airbnb_url %}<a class="x-btn x-btn-airbnb" href="{{ p.airbnb_url }}" target="_blank" rel="noopener nofollow">View on Airbnb</a>
+      {% elif p.whatsapp_number %}<a class="x-btn x-btn-wa" href="https://wa.me/{{ p.whatsapp_number }}?text={% filter urlencode %}Hi, I'm interested in {{ p.title }}{% endfilter %}" target="_blank" rel="noopener">WhatsApp</a>
+      {% else %}<a class="x-btn x-btn-line" href="{{ href }}#enquire">Enquire</a>{% endif %}
+    </div>
+  </div>
+</article>

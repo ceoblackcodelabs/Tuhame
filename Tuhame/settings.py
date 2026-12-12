@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 
 from pathlib import Path
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,13 +25,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Falls back to the old insecure key only in local dev so the project still
 # boots without a .env file. ALWAYS set SECRET_KEY in your environment/.env
 # before deploying anywhere real.
-SECRET_KEY = config(
-    'SECRET_KEY',
-    default='django-insecure-$sh_r03e35qx-nl9u!k0(!gfa!3=7ynmuxg0hbh@ga&^w8xqak'
-)
+_DEV_SECRET_KEY = 'django-insecure-local-development-only-never-used-in-production-000'
+SECRET_KEY = config('SECRET_KEY', default=_DEV_SECRET_KEY)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=True, cast=bool)
+
+# Refuse to run a live site on a key that is public in the repository: it signs
+# sessions, password-reset links and form tokens.
+if not DEBUG and SECRET_KEY == _DEV_SECRET_KEY:
+    raise ImproperlyConfigured('Set SECRET_KEY in .env (python -c "import secrets; print(secrets.token_urlsafe(50))")')
 
 # Comma separated list in .env, e.g. ALLOWED_HOSTS=tuhame.co.ke,www.tuhame.co.ke
 ALLOWED_HOSTS = config(
@@ -75,6 +79,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'Tuhame.headers_middleware.SecurityHeadersMiddleware',
     'Tuhame.security_middleware.RateLimitMiddleware',
     'Tuhame.security_middleware.FormGuardMiddleware',
     'Tuhame.dashboard_access.DashboardAccessMiddleware',
@@ -490,6 +495,7 @@ RATELIMIT_RULES = [
     # public contact forms
     ('contact', r'^/contact/$', 5, 3600, 'ip'),
     ('owner-contact', r'^/owners/[^/]+/contact/$', 5, 3600, 'ip'),
+    ('viewing-request', r'^/property/listing/[^/]+/$', 8, 3600, 'ip'),
     ('newsletter', r'^/blog/subscribe/$', 5, 3600, 'ip'),
     ('blog-comment', r'^/blog/[^/]+/comment/$', 10, 600, 'user'),
     # logged-in actions
@@ -515,6 +521,7 @@ FORMGUARD_PATHS = [
     r'^/users/login/$',
     r'^/users/password-reset/$',
     r'^/services/provider/[^/]+/request/$',
+    r'^/property/listing/[^/]+/$',
 ]
 
 SECURE_REFERRER_POLICY = 'same-origin'

@@ -6,6 +6,7 @@ from properties.models import Property
 import uuid
 from django.utils import timezone
 from Tuhame.upload_validators import validate_profile_picture
+from Tuhame.url_validators import validate_airbnb_url
 
 User = get_user_model()
 
@@ -15,6 +16,13 @@ class UserRole(models.TextChoices):
     OWNER = 'owner', 'Property Owner'
     MOVER = 'mover', 'Mover'
     PROVIDER = 'provider', 'Service Provider'
+
+
+class HostType(models.TextChoices):
+    """What kind of lister a property account is."""
+    OWNER = 'owner', 'Property Owner / Seller'
+    BNB = 'bnb', 'BnB / Short-stay Host'
+    MANAGER = 'manager', 'Property Manager / Agency'
 
 
 class ServiceCategory(models.TextChoices):
@@ -135,6 +143,10 @@ class Profile(models.Model):
     # Role - hunter (looking for a place) or owner (listing properties)
     role = models.CharField(max_length=10, choices=UserRole.choices, default=UserRole.HUNTER)
 
+    host_type = models.CharField(
+        'I manage properties as', max_length=10, choices=HostType.choices, default=HostType.OWNER
+    )
+
     # Email verification - set once the user clicks the link sent by
     # send_verification_email(). Deliberately does not gate login/dashboard
     # access on its own; it's tracked so the UI can show a "verify your
@@ -212,6 +224,10 @@ class Profile(models.Model):
     owner_facebook_url = models.URLField(blank=True)
     owner_youtube_url = models.URLField(blank=True)
     owner_tiktok_url = models.URLField(blank=True)
+    owner_airbnb_url = models.URLField(
+        'Airbnb host profile', blank=True, validators=[validate_airbnb_url],
+        help_text="Link to your Airbnb host profile, shown on your public page.",
+    )
 
     class Meta:
         ordering = ['-created_at']
@@ -244,6 +260,12 @@ class Profile(models.Model):
     def has_current_property(self):
         """Check if user has a current property"""
         return self.current_property is not None
+
+    def can_list_properties(self):
+        return self.role == UserRole.OWNER
+
+    def is_bnb_host(self):
+        return self.role == UserRole.OWNER and self.host_type == HostType.BNB
 
     def is_hunter(self):
         return self.role == UserRole.HUNTER

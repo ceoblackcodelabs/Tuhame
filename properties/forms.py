@@ -1,7 +1,7 @@
 # apps/properties/forms.py
 from django import forms
 from django.forms import inlineformset_factory
-from .models import Property, Unit, Booking, PropertyImage
+from .models import Property, PropertyImage
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from home.models import ViewingSchedule
@@ -9,146 +9,77 @@ from home.models import ViewingSchedule
 User = get_user_model()
 
 class PropertyForm(forms.ModelForm):
+    """One form for every kind of listing. The template shows the fields that
+    matter for the chosen listing type (short stay / rent / sale)."""
+
     class Meta:
         model = Property
         fields = [
-            'title', 'property_type', 'status', 'address', 'city', 'state',
-            'zip_code', 'country', 'latitude', 'longitude', 'description',
-            'area_sqft', 'bedrooms', 'bathrooms', 'floor_number', 'total_floors',
-            'year_built', 'price', 'security_deposit', 'maintenance_fee',
-            'agent', 'amenities', 'available_from', 'minimum_lease_days',
-            'maximum_lease_days', 'main_image'
+            'listing_type', 'property_type', 'status', 'title', 'description',
+            'price', 'price_period', 'cleaning_fee', 'security_deposit', 'maintenance_fee',
+            'bedrooms', 'beds', 'bathrooms', 'max_guests', 'area_sqft',
+            'floor_number', 'total_floors', 'year_built',
+            'check_in_time', 'check_out_time', 'minimum_lease_days', 'maximum_lease_days',
+            'house_rules', 'airbnb_url', 'booking_url', 'available_from',
+            'address', 'city', 'state', 'zip_code', 'country', 'latitude', 'longitude',
+            'amenities', 'main_image',
         ]
         widgets = {
-            'description': forms.Textarea(attrs={
-                'rows': 5,
-                'class': 'form-control',
-                'placeholder': 'Enter property description...'
-            }),
-            'address': forms.Textarea(attrs={
-                'rows': 3,
-                'class': 'form-control',
-                'placeholder': 'Full street address',
-                'id': 'address-input'
-            }),
-            'latitude': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'id': 'latitude-input',
-                'step': '0.000001',
-                'readonly': True,
-                'placeholder': 'Auto-filled from map'
-            }),
-            'longitude': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'id': 'longitude-input',
-                'step': '0.000001',
-                'readonly': True,
-                'placeholder': 'Auto-filled from map'
-            }),
-            'amenities': forms.CheckboxSelectMultiple(attrs={
-                'class': 'form-check-input'
-            }),
-            'available_from': forms.DateInput(attrs={
-                'type': 'date',
-                'class': 'form-control'
-            }),
-            'title': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'e.g., Luxury Beachfront Villa'
-            }),
-            'property_type': forms.Select(attrs={
-                'class': 'form-select'
-            }),
-            'status': forms.Select(attrs={
-                'class': 'form-select'
-            }),
-            'city': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'City'
-            }),
-            'state': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'State'
-            }),
-            'zip_code': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'ZIP Code'
-            }),
-            'country': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Country'
-            }),
-            'area_sqft': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Square feet',
-                'step': '0.01'
-            }),
-            'bedrooms': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 0
-            }),
-            'bathrooms': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.5',
-                'min': 0
-            }),
-            'floor_number': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 0
-            }),
-            'total_floors': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 1
-            }),
-            'year_built': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 1800,
-                'max': 2026
-            }),
-            'price': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'Price per month/night',
-                'step': '0.01'
-            }),
-            'security_deposit': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01'
-            }),
-            'maintenance_fee': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01'
-            }),
-            'agent': forms.Select(attrs={
-                'class': 'form-select'
-            }),
-            'minimum_lease_days': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 1
-            }),
-            'maximum_lease_days': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 1
-            }),
-            'main_image': forms.ClearableFileInput(attrs={
-                'class': 'form-control'
-            }),
+            'listing_type': forms.RadioSelect,
+            'description': forms.Textarea(attrs={'rows': 5, 'placeholder': 'What makes this place worth it?'}),
+            'house_rules': forms.Textarea(attrs={'rows': 3, 'placeholder': 'No smoking, quiet hours after 10pm…'}),
+            'address': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Street, estate or building'}),
+            'latitude': forms.HiddenInput(attrs={'id': 'latitude-input'}),
+            'longitude': forms.HiddenInput(attrs={'id': 'longitude-input'}),
+            'amenities': forms.CheckboxSelectMultiple,
+            'available_from': forms.DateInput(attrs={'type': 'date'}),
+            'check_in_time': forms.TimeInput(attrs={'type': 'time'}),
+            'check_out_time': forms.TimeInput(attrs={'type': 'time'}),
+            'title': forms.TextInput(attrs={'placeholder': 'e.g. 2BR apartment with pool, Kilimani'}),
+            'city': forms.TextInput(attrs={'placeholder': 'e.g. Nairobi'}),
+            'state': forms.TextInput(attrs={'placeholder': 'e.g. Nairobi'}),
+            'airbnb_url': forms.URLInput(attrs={'placeholder': 'https://www.airbnb.com/rooms/…'}),
+            'booking_url': forms.URLInput(attrs={'placeholder': 'https://…'}),
+            'main_image': forms.ClearableFileInput(attrs={'accept': 'image/*'}),
         }
+        labels = {
+            'listing_type': 'What are you doing with it?',
+            'minimum_lease_days': 'Minimum nights / days',
+            'maximum_lease_days': 'Maximum nights / days',
+            'area_sqft': 'Size (sq ft)',
+            'main_image': 'Cover photo',
+            'maintenance_fee': 'Service charge',
+        }
+
+    # Left empty, these fall back to the model's default rather than NULL.
+    DEFAULTED = (
+        'cleaning_fee', 'security_deposit', 'maintenance_fee', 'bedrooms', 'bathrooms',
+        'area_sqft', 'floor_number', 'total_floors', 'minimum_lease_days',
+    )
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            widget = field.widget
+            if isinstance(widget, (forms.RadioSelect, forms.CheckboxSelectMultiple, forms.HiddenInput)):
+                continue
+            widget.attrs.setdefault('class', 'form-select' if isinstance(widget, forms.Select) else 'form-control')
+            if name in self.DEFAULTED:
+                field.required = False
+        self.fields['amenities'].required = False
+        self.fields['available_from'].required = False
 
-        # Add required class to required fields
-        for field_name, field in self.fields.items():
-            if field.required:
-                field.widget.attrs['required'] = 'required'
-
-        # Set initial user
-        if self.user and not self.instance.pk:
-            self.fields['agent'].queryset = User.objects.filter(
-                is_active=True,
-                groups__name='agents'
-            )
+    def clean(self):
+        data = super().clean()
+        if data.get('listing_type') == 'short_stay' and data.get('minimum_lease_days') is None:
+            data['minimum_lease_days'] = 1
+        for name in self.DEFAULTED:
+            if data.get(name) is None:
+                data[name] = self._meta.model._meta.get_field(name).get_default()
+        if not data.get('available_from'):
+            data['available_from'] = timezone.localdate()
+        return data
 
 
 # Extra gallery photos for a property, alongside the required main_image.
@@ -167,86 +98,6 @@ PropertyImageFormSet = inlineformset_factory(
         }),
     },
 )
-
-
-class UnitForm(forms.ModelForm):
-    class Meta:
-        model = Unit
-        fields = ['unit_number', 'floor', 'bedrooms', 'bathrooms', 'area_sqft', 'price_modifier', 'is_available']
-        widgets = {
-            'unit_number': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'e.g., 101, A-12, Room 1'
-            }),
-            'floor': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 1
-            }),
-            'bedrooms': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 0
-            }),
-            'bathrooms': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.5',
-                'min': 0
-            }),
-            'area_sqft': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01',
-                'placeholder': 'Square feet'
-            }),
-            'price_modifier': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'step': '0.01',
-                'placeholder': '+/- amount from base price'
-            }),
-            'is_available': forms.CheckboxInput(attrs={
-                'class': 'form-check-input'
-            }),
-        }
-
-
-class BookingForm(forms.ModelForm):
-    class Meta:
-        model = Booking
-        fields = ['property', 'unit', 'check_in_date', 'check_out_date', 'guests_count', 'special_requests']
-        widgets = {
-            'property': forms.Select(attrs={
-                'class': 'form-select'
-            }),
-            'unit': forms.Select(attrs={
-                'class': 'form-select'
-            }),
-            'check_in_date': forms.DateInput(attrs={
-                'type': 'date',
-                'class': 'form-control'
-            }),
-            'check_out_date': forms.DateInput(attrs={
-                'type': 'date',
-                'class': 'form-control'
-            }),
-            'guests_count': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': 1,
-                'placeholder': 'Number of guests'
-            }),
-            'special_requests': forms.Textarea(attrs={
-                'rows': 3,
-                'class': 'form-control',
-                'placeholder': 'Any special requests or requirements...'
-            }),
-        }
-
-    def clean(self):
-        cleaned_data = super().clean()
-        check_in = cleaned_data.get('check_in_date')
-        check_out = cleaned_data.get('check_out_date')
-
-        if check_in and check_out and check_in >= check_out:
-            raise forms.ValidationError("Check-out date must be after check-in date")
-
-        return cleaned_data
 
 
 class ViewingScheduleForm(forms.ModelForm):

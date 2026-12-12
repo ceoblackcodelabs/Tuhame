@@ -1,0 +1,20 @@
+{% load humanize phone_filters %}
+{# Price, fees and direct contact buttons. Needs `property`. #}
+<div class="x-dprice">KES {{ property.price|floatformat:"0"|intcomma }} <small>{{ property.price_suffix }}</small></div>
+<ul class="x-chips" style="margin:10px 0 16px">
+  {% if property.cleaning_fee %}<li>Cleaning fee KES {{ property.cleaning_fee|floatformat:"0"|intcomma }}</li>{% endif %}
+  {% if property.security_deposit %}<li>Deposit KES {{ property.security_deposit|floatformat:"0"|intcomma }}</li>{% endif %}
+  {% if property.maintenance_fee %}<li>Service charge KES {{ property.maintenance_fee|floatformat:"0"|intcomma }}</li>{% endif %}
+</ul>
+<div style="display:grid;gap:10px">
+  {% if property.airbnb_url %}<a class="x-btn x-btn-airbnb x-btn-block" href="{{ property.airbnb_url }}" target="_blank" rel="noopener nofollow">View on Airbnb</a>{% endif %}
+  {% if property.booking_url %}<a class="x-btn x-btn-teal x-btn-block" href="{{ property.booking_url }}" target="_blank" rel="noopener nofollow">Open booking page</a>{% endif %}
+  {% with phone=property.owner.profile.phone_number %}
+    {% if property.whatsapp_number %}
+      <a class="x-btn x-btn-wa x-btn-block" href="https://wa.me/{{ property.whatsapp_number }}?text={% filter urlencode %}Hi, I'm interested in {{ property.title }} on 2Hame. Is it still available?{% endfilter %}" target="_blank" rel="noopener">WhatsApp</a>
+    {% elif phone %}
+      <a class="x-btn x-btn-wa x-btn-block" href="https://wa.me/{{ phone|whatsapp_number }}?text={% filter urlencode %}Hi, I'm interested in {{ property.title }} on 2Hame. Is it still available?{% endfilter %}" target="_blank" rel="noopener">WhatsApp</a>
+    {% endif %}
+    {% if phone %}<a class="x-btn x-btn-line x-btn-block" href="tel:{{ phone|tel_href }}">Call {{ phone }}</a>{% endif %}
+  {% endwith %}
+</div>

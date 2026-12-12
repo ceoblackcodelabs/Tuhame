@@ -38,24 +38,6 @@
   </head>
   <body>
     <div class="container-scroller">
-      {% comment %} <div class="row p-0 m-0 proBanner" id="proBanner">
-        <div class="col-md-12 p-0 m-0">
-          <div class="card-body card-body-padding px-3 d-flex align-items-center justify-content-between">
-            <div class="ps-lg-3">
-              <div class="d-flex align-items-center justify-content-between">
-                <p class="mb-0 font-weight-medium me-3 buy-now-text">Free 24/7 customer support, updates, and more with this template!</p>
-                <a href="" target="_blank" class="btn me-2 buy-now-btn border-0">Buy Now</a>
-              </div>
-            </div>
-            <div class="d-flex align-items-center justify-content-between">
-              <a href="/"><i class="mdi mdi-home me-3 text-white"></i></a>
-              <button id="bannerClose" class="btn border-0 p-0">
-                <i class="mdi mdi-close text-white"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div> {% endcomment %}
       <!-- partial:partials/_sidebar.html -->
       <nav class="sidebar sidebar-offcanvas" id="sidebar">
         <div class="sidebar-brand-wrapper d-none d-lg-flex align-items-center justify-content-center fixed-top">
@@ -63,338 +45,168 @@
           <a class="sidebar-brand brand-logo-mini" href="{% url "dashboard" %}"><img src="{% static "assets/img/logo.png" %}" alt="2Hame" /></a>
         </div>
         <ul class="nav">
+          {% with profile=request.user.profile %}
           <li class="nav-item profile">
             <div class="profile-desc">
               <div class="profile-pic">
-                <div class="count-indicator">
-                  <img class="img-xs rounded-circle " src="{% static "2Hame/assets/images/logo.jpg" %}" alt="">
-                  <span class="count bg-success"></span>
-                </div>
                 <div class="profile-name">
                   <h5 class="mb-0 font-weight-normal">{{ request.user.get_full_name|default:request.user.username }}</h5>
-                  <span>{{ request.user.email }}</span>
+                  <span>{% if request.user.is_superuser %}Administrator{% else %}{{ profile.get_host_type_display }}{% endif %}</span>
                 </div>
-              </div>
-              <a href="#" id="profile-dropdown" data-bs-toggle="dropdown"><i class="mdi mdi-dots-vertical"></i></a>
-              <div class="dropdown-menu dropdown-menu-right sidebar-dropdown preview-list" aria-labelledby="profile-dropdown">
-                <a href="#" class="dropdown-item preview-item">
-                  <div class="preview-thumbnail">
-                    <div class="preview-icon bg-dark rounded-circle">
-                      <i class="mdi mdi-cog text-primary"></i>
-                    </div>
-                  </div>
-                  <div class="preview-item-content">
-                    <p class="preview-subject ellipsis mb-1 text-small">Account settings</p>
-                  </div>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item preview-item">
-                  <div class="preview-thumbnail">
-                    <div class="preview-icon bg-dark rounded-circle">
-                      <i class="mdi mdi-onepassword  text-info"></i>
-                    </div>
-                  </div>
-                  <div class="preview-item-content">
-                    <p class="preview-subject ellipsis mb-1 text-small">Change Password</p>
-                  </div>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item preview-item">
-                  <div class="preview-thumbnail">
-                    <div class="preview-icon bg-dark rounded-circle">
-                      <i class="mdi mdi-calendar-today text-success"></i>
-                    </div>
-                  </div>
-                  <div class="preview-item-content">
-                    <p class="preview-subject ellipsis mb-1 text-small">To-do list</p>
-                  </div>
-                </a>
               </div>
             </div>
           </li>
-          <li class="nav-item nav-category">
-            <span class="nav-link">Navigation</span>
-          </li>
+          <li class="nav-item nav-category"><span class="nav-link">Overview</span></li>
           <li class="nav-item menu-items">
-            <a class="nav-link" href="{% url "dashboard" %}">
-              <span class="menu-icon">
-                <i class="mdi mdi-speedometer"></i>
-              </span>
+            <a class="nav-link" href="{% url 'dashboard' %}">
+              <span class="menu-icon"><i class="mdi mdi-speedometer"></i></span>
               <span class="menu-title">Dashboard</span>
             </a>
           </li>
-          {% comment %} properties {% endcomment %}
+          {% if profile.role == 'owner' %}
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-laptop"></i>
-              </span>
-              <span class="menu-title">Properties</span>
-              <i class="menu-arrow"></i>
+            <a class="nav-link" href="{% url 'home:owner_portfolio' request.user.username %}">
+              <span class="menu-icon"><i class="mdi mdi-web"></i></span>
+              <span class="menu-title">My public page</span>
             </a>
-            <div class="collapse" id="ui-basic">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "property_list" %}">My Properties</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "add_property" %}">Add Property</a></li>
-              </ul>
-            </div>
           </li>
-          {% comment %} end properties {% endcomment %}
-
-          {% comment %} bookings {% endcomment %}
-          {% comment %} <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic1" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-laptop"></i>
-              </span>
-              <span class="menu-title">Bookings</span>
-              <i class="menu-arrow"></i>
-            </a>
-            <div class="collapse" id="ui-basic1">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "booking_list" %}">All Bookings</a></li>
-              </ul>
-            </div>
-          </li> {% endcomment %}
-          {% comment %} end bookings {% endcomment %}
-
-          {% if request.user.is_superuser or request.user.profile.role == 'owner' and request.user.profile.is_verified_owner %}
-          {% comment %} Leads (verified owners + superusers) {% endcomment %}
-          <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-leads" aria-expanded="false" aria-controls="ui-leads">
-              <span class="menu-icon">
-                <i class="mdi mdi-account-star-outline"></i>
-              </span>
-              <span class="menu-title">Leads</span>
-              <i class="menu-arrow"></i>
-            </a>
-            <div class="collapse" id="ui-leads">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url 'analytics:leads' %}">Leads</a></li>
-              </ul>
-            </div>
-          </li>
-          {% comment %} end Leads {% endcomment %}
           {% endif %}
-
-          {% comment %} Review request {% endcomment %}
+          <li class="nav-item nav-category"><span class="nav-link">Listings</span></li>
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-viewing" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-laptop"></i>
-              </span>
-              <span class="menu-title">Viewing Request</span>
-              <i class="menu-arrow"></i>
+            <a class="nav-link" href="{% url 'property_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-home-city-outline"></i></span>
+              <span class="menu-title">{% if profile.host_type == 'bnb' %}My stays{% else %}My listings{% endif %}</span>
             </a>
-            <div class="collapse" id="ui-viewing">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "schedule_view" %}">Viewing</a></li>
-              </ul>
-            </div>
           </li>
-          {% comment %} end review request {% endcomment %}
-
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'add_property' %}">
+              <span class="menu-icon"><i class="mdi mdi-plus-circle-outline"></i></span>
+              <span class="menu-title">{% if profile.host_type == 'bnb' %}Add a stay{% else %}Add a listing{% endif %}</span>
+            </a>
+          </li>
+          <li class="nav-item nav-category"><span class="nav-link">Enquiries</span></li>
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'schedule_view' %}">
+              <span class="menu-icon"><i class="mdi mdi-calendar-check-outline"></i></span>
+              <span class="menu-title">{% if profile.host_type == 'bnb' %}Stay enquiries{% else %}Viewing requests{% endif %}</span>
+            </a>
+          </li>
+          {% if request.user.is_superuser or profile.role == 'owner' and profile.is_verified_owner %}
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'analytics:leads' %}">
+              <span class="menu-icon"><i class="mdi mdi-chart-bar"></i></span>
+              <span class="menu-title">Leads &amp; performance</span>
+            </a>
+          </li>
+          {% endif %}
           {% if request.user.is_superuser %}
-          {% comment %} Direct Contact - messages sent through this admin's
-          own public TuHame portfolio page (owner_portfolio.html #connect
-          form). Admin-only per explicit request, not tied to the
-          verified-owner check used elsewhere (Leads, Revenue) since this
-          reads request.user's own ContactMessage inbox specifically. {% endcomment %}
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic2" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-laptop"></i>
-              </span>
-              <span class="menu-title">Direct Contact</span>
-              <i class="menu-arrow"></i>
+            <a class="nav-link" href="{% url 'analytics:direct_contact' %}">
+              <span class="menu-icon"><i class="mdi mdi-email-outline"></i></span>
+              <span class="menu-title">Messages</span>
             </a>
-            <div class="collapse" id="ui-basic2">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "analytics:direct_contact" %}">Messages</a></li>
-              </ul>
-            </div>
           </li>
-          {% comment %} end contact {% endcomment %}
           {% endif %}
-
-          {% comment %} Clients {% endcomment %}
+          {# Tenancy tools: not useful to someone who only hosts short stays. #}
+          {% if request.user.is_superuser or profile.host_type != 'bnb' %}
+          <li class="nav-item nav-category"><span class="nav-link">Tenants &amp; rent</span></li>
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic3" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-laptop"></i>
-              </span>
-              <span class="menu-title">My Clients</span>
-              <i class="menu-arrow"></i>
+            <a class="nav-link" href="{% url 'tenant_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-account-group"></i></span>
+              <span class="menu-title">Tenants</span>
             </a>
-            <div class="collapse" id="ui-basic3">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "client_list" %}">All Clients</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "client_add" %}">Add Client</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "bill_create" %}">Add Bill</a></li>
-              </ul>
-            </div>
           </li>
-          {% comment %} end Clients {% endcomment %}
-
-          {% comment %} Bills {% endcomment %}
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic3s" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-laptop"></i>
-              </span>
-              <span class="menu-title">Rent &amp; Bills</span>
-              <i class="menu-arrow"></i>
+            <a class="nav-link" href="{% url 'bill_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-receipt"></i></span>
+              <span class="menu-title">Rent &amp; bills</span>
             </a>
-            <div class="collapse" id="ui-basic3s">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "bill_list" %}">List Bills</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "bill_create" %}">Add Bill</a></li>
-              </ul>
-            </div>
           </li>
-          {% comment %} end Clients {% endcomment %}
-
-          {% comment %} Tenants {% endcomment %}
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic3t" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-account-group"></i>
-              </span>
-              <span class="menu-title">My Tenants</span>
-              <i class="menu-arrow"></i>
-            </a>
-            <div class="collapse" id="ui-basic3t">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "tenant_list" %}">All Tenants</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "tenant_add" %}">Add Tenant</a></li>
-              </ul>
-            </div>
-          </li>
-          {% comment %} end Tenants {% endcomment %}
-
-          {% comment %} Invoices {% endcomment %}
-          <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic4" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-cash"></i>
-              </span>
-              <span class="menu-title">Invoice History</span>
-              <i class="menu-arrow"></i>
-            </a>
-            <div class="collapse" id="ui-basic4">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "invoice_list" %}">Past Invoices</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "payment_list" %}">Payments Received</a></li>
-              </ul>
-            </div>
-          </li>
-          {% comment %} end Invoices {% endcomment %}
-
-          {% comment %} Contracts {% endcomment %}
-          <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic4c" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-file-document-outline"></i>
-              </span>
+            <a class="nav-link" href="{% url 'contract_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-file-document-outline"></i></span>
               <span class="menu-title">Contracts</span>
-              <i class="menu-arrow"></i>
             </a>
-            <div class="collapse" id="ui-basic4c">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "contract_list" %}">All Contracts</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "contract_add" %}">New Contract</a></li>
-              </ul>
-            </div>
           </li>
-          {% comment %} end Contracts {% endcomment %}
-
-          {% if request.user.is_superuser %}
-          {% comment %} Traffic / Blog Analytics (superuser only) {% endcomment %}
+          <li class="nav-item nav-category"><span class="nav-link">Money &amp; records</span></li>
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-traffic" aria-expanded="false" aria-controls="ui-traffic">
-              <span class="menu-icon">
-                <i class="mdi mdi-chart-line"></i>
-              </span>
-              <span class="menu-title">Traffic</span>
-              <i class="menu-arrow"></i>
+            <a class="nav-link" href="{% url 'client_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-account-box-outline"></i></span>
+              <span class="menu-title">Clients</span>
             </a>
-            <div class="collapse" id="ui-traffic">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url 'analytics:traffic' %}">Traffic</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url 'analytics:site_visits' %}">Site Visits</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url 'analytics:blog_analytics' %}">Blogs</a></li>
-              </ul>
-            </div>
           </li>
-          {% comment %} end Traffic / Blog Analytics {% endcomment %}
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'invoice_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-cash"></i></span>
+              <span class="menu-title">Invoices</span>
+            </a>
+          </li>
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'payment_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-cash-check"></i></span>
+              <span class="menu-title">Payments</span>
+            </a>
+          </li>
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'report_list' %}">
+              <span class="menu-icon"><i class="mdi mdi-file-chart-outline"></i></span>
+              <span class="menu-title">Reports</span>
+            </a>
+          </li>
           {% endif %}
-
           {% if request.user.is_superuser %}
-          {% comment %} Subscription Revenue (superuser only) {% endcomment %}
+          <li class="nav-item nav-category"><span class="nav-link">Platform admin</span></li>
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'owner_verification_queue' %}">
+              <span class="menu-icon"><i class="mdi mdi-account-check-outline"></i></span>
+              <span class="menu-title">Verification</span>
+            </a>
+          </li>
           <li class="nav-item menu-items">
             <a class="nav-link" href="{% url 'analytics:subscription_revenue' %}">
-              <span class="menu-icon">
-                <i class="mdi mdi-cash-multiple"></i>
-              </span>
+              <span class="menu-icon"><i class="mdi mdi-cash-multiple"></i></span>
               <span class="menu-title">Revenue</span>
             </a>
           </li>
-          {% comment %} end Subscription Revenue {% endcomment %}
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'analytics:traffic' %}">
+              <span class="menu-icon"><i class="mdi mdi-chart-line"></i></span>
+              <span class="menu-title">Traffic</span>
+            </a>
+          </li>
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'analytics:site_visits' %}">
+              <span class="menu-icon"><i class="mdi mdi-eye-outline"></i></span>
+              <span class="menu-title">Site visits</span>
+            </a>
+          </li>
+          <li class="nav-item menu-items">
+            <a class="nav-link" href="{% url 'analytics:blog_analytics' %}">
+              <span class="menu-icon"><i class="mdi mdi-post-outline"></i></span>
+              <span class="menu-title">Blog analytics</span>
+            </a>
+          </li>
           {% endif %}
-
-          {% if request.user.is_superuser %}
-          {% comment %} Owner Verification (superuser only) {% endcomment %}
+          <li class="nav-item nav-category"><span class="nav-link">Account</span></li>
           <li class="nav-item menu-items">
-            <a class="nav-link" href="{% url "owner_verification_queue" %}">
-              <span class="menu-icon">
-                <i class="mdi mdi-account-check-outline"></i>
-              </span>
-              <span class="menu-title">Owner Verification</span>
+            <a class="nav-link" href="{% url 'edit_profile' %}">
+              <span class="menu-icon"><i class="mdi mdi-account-cog-outline"></i></span>
+              <span class="menu-title">Profile</span>
             </a>
           </li>
-          {% comment %} end Owner Verification {% endcomment %}
-          {% endif %}
-
-          {% comment %} Report {% endcomment %}
           <li class="nav-item menu-items">
-            <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic5" aria-expanded="false" aria-controls="ui-basic">
-              <span class="menu-icon">
-                <i class="mdi mdi-cash"></i>
-              </span>
-              <span class="menu-title">Reports</span>
-              <i class="menu-arrow"></i>
-            </a>
-            <div class="collapse" id="ui-basic5">
-              <ul class="nav flex-column sub-menu">
-                <li class="nav-item"> <a class="nav-link" href="{% url "report_list" %}">All Reports</a></li>
-                <li class="nav-item"> <a class="nav-link" href="{% url "report_generate" %}">Generate Report</a></li>
-              </ul>
-            </div>
-          </li>
-          {% comment %} end Clients {% endcomment %}
-
-          {% comment %} settings {% endcomment %}
-          <li class="nav-item menu-items">
-            <a class="nav-link" href="{% url "subscriptions:settings" %}">
-              <span class="menu-icon">
-                <i class="mdi mdi-playlist-play"></i>
-              </span>
-              <span class="menu-title">Settings</span>
+            <a class="nav-link" href="{% url 'subscriptions:settings' %}">
+              <span class="menu-icon"><i class="mdi mdi-cog-outline"></i></span>
+              <span class="menu-title">Plan &amp; settings</span>
             </a>
           </li>
-          {% comment %} end settings {% endcomment %}
-
-          {% comment %} logout {% endcomment %}
           <li class="nav-item menu-items">
-            <a class="nav-link" href="{% url "logout" %}">
-              <span class="menu-icon">
-                <i class="mdi mdi-logout"></i>
-              </span>
+            <a class="nav-link" href="{% url 'logout' %}">
+              <span class="menu-icon"><i class="mdi mdi-logout"></i></span>
               <span class="menu-title">Logout</span>
-              <i class="menu-arrow"></i>
             </a>
           </li>
-          {% comment %} logout {% endcomment %}
+          {% endwith %}
         </ul>
       </nav>
       <!-- partial -->
@@ -409,11 +221,6 @@
               <span class="mdi mdi-menu"></span>
             </button>
             <ul class="navbar-nav w-100">
-              <li class="nav-item w-100">
-                <form class="nav-link mt-2 mt-md-0 d-none d-lg-flex search">
-                  <input type="text" class="form-control" placeholder="Search...">
-                </form>
-              </li>
             </ul>
             <ul class="navbar-nav navbar-nav-right">
               <li class="nav-item dropdown d-none d-lg-block">
@@ -423,98 +230,10 @@
                   <i class="mdi mdi-view-grid"></i>
                 </a>
               </li>
-              {% comment %} <li class="nav-item dropdown border-left">
-                <a class="nav-link count-indicator dropdown-toggle" id="messageDropdown" href="#" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i class="mdi mdi-email"></i>
-                  <span class="count bg-success"></span>
-                </a>
-                <div class="dropdown-menu dropdown-menu-end navbar-dropdown preview-list" aria-labelledby="messageDropdown">
-                  <h6 class="p-3 mb-0">Messages</h6>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item preview-item">
-                    <div class="preview-thumbnail">
-                      <img src="../../../2Hame/assets/images/faces/face4.jpg" alt="image" class="rounded-circle profile-pic">
-                    </div>
-                    <div class="preview-item-content">
-                      <p class="preview-subject ellipsis mb-1">Mark send you a message</p>
-                      <p class="text-muted mb-0"> 1 Minutes ago </p>
-                    </div>
-                  </a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item preview-item">
-                    <div class="preview-thumbnail">
-                      <img src="{% static "2Hame/assets/images/faces/face2.jpg" %}" alt="image" class="rounded-circle profile-pic">
-                    </div>
-                    <div class="preview-item-content">
-                      <p class="preview-subject ellipsis mb-1">Cregh send you a message</p>
-                      <p class="text-muted mb-0"> 15 Minutes ago </p>
-                    </div>
-                  </a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item preview-item">
-                    <div class="preview-thumbnail">
-                      <img src="{% static "2Hame/assets/images/faces/face3.jpg" %}" alt="image" class="rounded-circle profile-pic">
-                    </div>
-                    <div class="preview-item-content">
-                      <p class="preview-subject ellipsis mb-1">Profile picture updated</p>
-                      <p class="text-muted mb-0"> 18 Minutes ago </p>
-                    </div>
-                  </a>
-                  <div class="dropdown-divider"></div>
-                  <p class="p-3 mb-0 text-center">4 new messages</p>
-                </div>
-              </li> {% endcomment %}
-              <li class="nav-item dropdown border-left">
-                <a class="nav-link count-indicator dropdown-toggle" id="notificationDropdown" href="#" data-bs-toggle="dropdown">
-                  <i class="mdi mdi-bell"></i>
-                  <span class="count bg-danger"></span>
-                </a>
-                <div class="dropdown-menu dropdown-menu-end navbar-dropdown preview-list" aria-labelledby="notificationDropdown">
-                  <h6 class="p-3 mb-0">Notifications</h6>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item preview-item">
-                    <div class="preview-thumbnail">
-                      <div class="preview-icon bg-dark rounded-circle">
-                        <i class="mdi mdi-calendar text-success"></i>
-                      </div>
-                    </div>
-                    <div class="preview-item-content">
-                      <p class="preview-subject mb-1">Event today</p>
-                      <p class="text-muted ellipsis mb-0"> Just a reminder that you have an event today </p>
-                    </div>
-                  </a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item preview-item">
-                    <div class="preview-thumbnail">
-                      <div class="preview-icon bg-dark rounded-circle">
-                        <i class="mdi mdi-cog text-danger"></i>
-                      </div>
-                    </div>
-                    <div class="preview-item-content">
-                      <p class="preview-subject mb-1">Settings</p>
-                      <p class="text-muted ellipsis mb-0"> Update dashboard </p>
-                    </div>
-                  </a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item preview-item">
-                    <div class="preview-thumbnail">
-                      <div class="preview-icon bg-dark rounded-circle">
-                        <i class="mdi mdi-link-variant text-warning"></i>
-                      </div>
-                    </div>
-                    <div class="preview-item-content">
-                      <p class="preview-subject mb-1">Launch Admin</p>
-                      <p class="text-muted ellipsis mb-0"> New admin wow! </p>
-                    </div>
-                  </a>
-                  <div class="dropdown-divider"></div>
-                  <p class="p-3 mb-0 text-center">See all notifications</p>
-                </div>
-              </li>
               <li class="nav-item dropdown">
                 <a class="nav-link" id="profileDropdown" href="#" data-bs-toggle="dropdown">
                   <div class="navbar-profile">
-                    <img class="img-xs rounded-circle" src="{% static "2Hame/assets/images/logo.jpg" %}" alt="">
+                    <img class="img-xs rounded-circle" src="{% static "assets/images/android-chrome-192x192.png" %}" alt="">
                     <p class="mb-0 d-none d-sm-block navbar-profile-name">{{ request.user.get_full_name|default:request.user.username }}</p>
                     <i class="mdi mdi-menu-down d-none d-sm-block"></i>
                   </div>
@@ -529,7 +248,7 @@
                       </div>
                     </div>
                     <div class="preview-item-content">
-                      <p class="preview-subject mb-1">Home Properties</p>
+                      <p class="preview-subject mb-1">View website</p>
                     </div>
                   </a>
                   <div class="dropdown-divider"></div>
@@ -543,8 +262,6 @@
                       <p class="preview-subject mb-1">Log out</p>
                     </div>
                   </a>
-                  <div class="dropdown-divider"></div>
-                  <p class="p-3 mb-0 text-center">Advanced settings</p>
                 </div>
               </li>
             </ul>
@@ -584,6 +301,25 @@
          etc.) exist anywhere in the real templates - confirmed via a
          full-project search - so nothing depended on it. -->
     <!-- End custom js for this page -->
+
+    <script>
+    // Links marked data-post change something, so send them as a CSRF-protected POST.
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest('a[data-post]');
+      if (!link || e.defaultPrevented) return;
+      e.preventDefault();
+      var form = document.createElement('form');
+      form.method = 'post';
+      form.action = link.getAttribute('href');
+      var token = document.createElement('input');
+      token.type = 'hidden';
+      token.name = 'csrfmiddlewaretoken';
+      token.value = '{{ csrf_token }}';
+      form.appendChild(token);
+      document.body.appendChild(form);
+      form.submit();
+    });
+    </script>
 
     <!-- Toast notifications -->
     <div id="toast-container" style="position:fixed;top:20px;right:20px;z-index:99999;display:flex;flex-direction:column;gap:0.6rem;max-width:380px;pointer-events:none;"></div>

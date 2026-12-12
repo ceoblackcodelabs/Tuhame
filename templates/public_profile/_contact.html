@@ -1,0 +1,11 @@
+{% load formguard %}
+{# Message form that lands in the lister's "Direct contact" inbox. #}
+<form method="post" action="{% url 'home:owner_portfolio_contact' username=owner_profile.user.username %}" class="x-form">
+  {% csrf_token %}
+  {% form_guard %}
+  <div><label for="{{ contact_form.name.id_for_label }}">Name</label>{{ contact_form.name }}</div>
+  <div><label for="{{ contact_form.email.id_for_label }}">Email</label>{{ contact_form.email }}</div>
+  <div><label for="{{ contact_form.phone.id_for_label }}">Phone (optional)</label>{{ contact_form.phone }}</div>
+  <div><label for="{{ contact_form.message.id_for_label }}">Message</label>{{ contact_form.message }}</div>
+  <button type="submit" class="x-btn x-btn-navy">Send message</button>
+</form>

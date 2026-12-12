@@ -6,9 +6,9 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
-from django.views.static import serve as serve_static
 from django.views.generic import RedirectView, TemplateView
 
+from .media_views import media
 from .sitemaps import (
     PropertySitemap, OwnerPortfolioSitemap, BlogPostSitemap, StaticViewSitemap,
     ServiceProviderSitemap, ServiceCategorySitemap,
@@ -82,9 +82,5 @@ urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 if settings.SERVE_MEDIA_VIA_DJANGO:
     _media_url_path = settings.MEDIA_URL.lstrip('/')
     urlpatterns += [
-        re_path(
-            r'^%s(?P<path>.*)$' % re.escape(_media_url_path),
-            serve_static,
-            {'document_root': settings.MEDIA_ROOT},
-        ),
+        re_path(r'^%s(?P<path>.*)$' % re.escape(_media_url_path), media),
     ]

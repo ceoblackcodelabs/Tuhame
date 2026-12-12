@@ -228,12 +228,12 @@
         <!-- Role Selector -->
         <div class="form-group">
           <label class="form-label">I am a...</label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0.6rem;">
             {% for radio in form.role %}
               <label style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.3rem;padding:0.75rem 0.5rem;border:1.5px solid var(--gray-200);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;font-weight:600;transition:var(--transition-fast);" class="role-radio-label">
                 {{ radio.tag }}
-                <span style="font-size:1.3rem;">{% if radio.data.value == 'hunter' %}{% icon "search-detail" %}{% elif radio.data.value == 'owner' %}{% icon "home" %}{% elif radio.data.value == 'provider' %}{% icon "edit" %}{% else %}{% icon "truck" %}{% endif %}</span>
-                <span>{% if radio.data.value == 'hunter' %}House Hunter{% elif radio.data.value == 'owner' %}Property Owner{% elif radio.data.value == 'provider' %}Service Provider{% else %}Mover{% endif %}</span>
+                <span style="font-size:1.3rem;">{% if radio.data.value == 'hunter' %}{% icon "search-detail" %}{% elif radio.data.value == 'owner' %}{% icon "home" %}{% elif radio.data.value == 'bnb' %}{% icon "bed" %}{% elif radio.data.value == 'manager' %}{% icon "building" %}{% elif radio.data.value == 'provider' %}{% icon "edit" %}{% else %}{% icon "truck" %}{% endif %}</span>
+                <span>{{ radio.choice_label }}</span>
               </label>
             {% endfor %}
           </div>
@@ -496,7 +496,9 @@
     const hint = document.getElementById('role-hint');
     const hints = {
       hunter: "Looking for a place to live? You're a House Hunter.",
-      owner: "Listing properties? You'll need a quick verification from our team before you can manage listings.",
+      owner: "Selling or renting out property? List it now; our team verifies you before tenant and rent tools unlock.",
+      bnb: "Hosting short stays? List nightly or weekly rates and link your Airbnb.",
+      manager: "Managing for others? Keep listings, tenants and rent in one dashboard once verified.",
       mover: "Help people move? You'll get a public mover profile to build your portfolio and trust score.",
       provider: "Plumber, electrician, cleaner or other trade? Get listed in the Tuhame services directory so tenants and landlords can call you."
     };

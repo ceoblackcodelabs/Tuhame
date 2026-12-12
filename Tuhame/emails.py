@@ -118,3 +118,16 @@ def send_contact_notification_email(contact_message):
         template_name='contact_notification.html',
         context={'contact_message': contact_message},
     )
+
+
+def send_lister_message_email(contact_message):
+    """Forwards a message left on a lister's public page to that lister, so an
+    enquiry is never stuck in an inbox they cannot open."""
+    owner = contact_message.owner
+    name = ' '.join(contact_message.name.split())
+    _send(
+        to_email=owner.email,
+        subject=f"[2Hame] New enquiry from {name}",
+        template_name='lister_message.html',
+        context={'contact_message': contact_message, 'owner': owner},
+    )

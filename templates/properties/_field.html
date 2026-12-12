@@ -1,0 +1,6 @@
+<div class="form-group {{ col }}"{% if show %} data-show="{{ show }}"{% endif %}>
+  <label for="{{ field.id_for_label }}">{{ label|default:field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}
+  {% for error in field.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}
+</div>

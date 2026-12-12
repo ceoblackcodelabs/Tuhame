@@ -7,289 +7,146 @@ from django.db import models
 from .forms import ViewingScheduleForm, ReviewForm, ContactForm, OwnerContactForm, LeadForm
 from .models import Partner, Testimonial, HeroSlide, Lead
 from django.contrib import messages
-import json
 from django.http import JsonResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Avg, Count
 from django.utils import timezone
 from users.models import Profile
-from .media_utils import file_field_to_data_uri
+from Tuhame.emails import send_lister_message_email
+from .templatetags.phone_filters import whatsapp_number as whatsapp_digits
+from .listing_utils import (
+    ANY_PRICE_STEPS, MAP_POINT_LIMIT, MODE_LABELS, PRICE_STEPS,
+    filter_listings, map_points, mode_counts,
+)
 
-class HomeView(ListView):
-    model = Property
-    context_object_name = "properties"
-    paginate_by = 3
+def lister_name(user):
+    profile = getattr(user, 'profile', None)
+    return (profile and profile.owner_brand_name) or user.get_full_name() or user.username
+
+
+class HomeView(TemplateView):
     template_name = "home/index.html"
 
-    def get_queryset(self):
-        queryset = Property.objects.filter(
-            is_active=True,
-            status=PropertyStatus.AVAILABLE
-        )
-
-        # Get search parameters
-        search_query = self.request.GET.get('search', '').strip()
-        property_type = self.request.GET.get('property_type', '')
-
-        # Apply search filter
-        if search_query:
-            queryset = queryset.filter(
-                Q(title__icontains=search_query) |
-                Q(address__icontains=search_query) |
-                Q(city__icontains=search_query) |
-                Q(state__icontains=search_query) |
-                Q(country__icontains=search_query) |
-                Q(description__icontains=search_query)
-            )
-
-        # Apply property type filter
-        if property_type and property_type != 'All Types':
-            queryset = queryset.filter(property_type=property_type.lower())
-
-        # Slice LAST, after all filters - filtering a sliced queryset raises
-        # an AssertionError in Django, which was crashing the homepage
-        # whenever a property_type filter was combined with the featured list.
-        return queryset.annotate(
-            avg_rating=Avg('reviews__rating'),
-            review_count=Count('reviews', distinct=True),
-        ).order_by('-created_at')[:6]
-
     def get_context_data(self, **kwargs):
+        from subscriptions.models import SubscriptionPlan
+
         context = super().get_context_data(**kwargs)
+        active = Property.objects.filter(is_active=True)
+        available = active.filter(status=PropertyStatus.AVAILABLE).select_related('owner__profile')
 
-        # Get search parameters
-        context['search_query'] = self.request.GET.get('search', '')
-        context['selected_type'] = self.request.GET.get('property_type', 'All Types')
-
-        # Get property types for dropdown
-        context['property_types'] = [
-            {'value': 'All Types', 'label': 'All Types'},
-            {'value': 'apartment', 'label': 'Apartment'},
-            {'value': 'villa', 'label': 'Villa'},
-            {'value': 'bnb', 'label': 'BnB'},
-            {'value': 'rental', 'label': 'Rental'},
-            {'value': 'commercial', 'label': 'Commercial'},
-            {'value': 'residential', 'label': 'Residential'},
-            {'value': 'land', 'label': 'Land'},
-            {'value': 'industrial', 'label': 'Industrial'},
-        ]
-
-        # Get category counts — one aggregated query instead of one COUNT
-        # query per property type (was 8 separate DB round trips before).
-        counts_by_type = dict(
-            Property.objects.filter(is_active=True)
-            .values_list('property_type')
-            .annotate(count=Count('id'))
-            .values_list('property_type', 'count')
-        )
-        categories = []
-        for property_type in PropertyType.choices:
-            categories.append({
-                'type': property_type[0],
-                'label': property_type[1],
-                'count': counts_by_type.get(property_type[0], 0),
-                'icon': self.get_category_icon(property_type[0])
-            })
-        context['categories'] = categories
-        context['total_active_properties'] = Property.objects.filter(is_active=True).count()
-
-        # Trusted Partners strip — DB-backed so owners can add/remove
-        # partners without a code change; the template falls back to a
-        # placeholder icon for any partner with no logo uploaded.
-        context['partners'] = Partner.objects.filter(is_active=True)
-
-        # Hero carousel — admin-managed (image or compressed video per
-        # slide, see HeroSlide). Empty on a fresh install / until the
-        # admin adds slides, in which case the template falls back to a
-        # fixed default so the homepage never renders blank.
-        context['hero_slides'] = HeroSlide.objects.filter(is_active=True)
-
-        # Testimonials - curated, admin-managed testimonials for the homepage
-        context['testimonials'] = Testimonial.objects.filter(
-            is_published=True
-        ).select_related('user', 'property')[:6]
-
+        counts_by_type = dict(active.values_list('property_type').annotate(n=Count('pk')).order_by())
+        context.update({
+            'featured': available.order_by('-created_at')[:8],
+            'modes': MODE_LABELS,
+            'mode_counts': mode_counts(active),
+            'price_steps': {str(mode): steps for mode, steps in PRICE_STEPS.items()},
+            'categories': [
+                {'value': value, 'label': label, 'count': counts_by_type[value]}
+                for value, label in PropertyType.choices if counts_by_type.get(value)
+            ],
+            'total_listings': active.count(),
+            'map_points': map_points(
+                available.filter(latitude__isnull=False, longitude__isnull=False)[:MAP_POINT_LIMIT]
+            ),
+            'plans': SubscriptionPlan.objects.filter(is_active=True),
+            # Admin-managed. The template has fixed fallbacks for an empty
+            # hero; testimonials only ever show real, published ones.
+            'hero_slides': HeroSlide.objects.filter(is_active=True),
+            'testimonials': Testimonial.objects.filter(is_published=True)[:6],
+            'partners': Partner.objects.filter(is_active=True),
+        })
         return context
-
-    def get_category_icon(self, property_type):
-        """
-        Icon name (used with the {% icon %} template tag) for a property
-        type. Keyed on properties.models.PropertyType's actual choices -
-        the old version used emoji and included keys ('apartment',
-        'rental', 'villa') that were never real PropertyType values, while
-        missing real ones ('hotel', 'school'), so those silently always
-        fell back to the default icon.
-        """
-        icons = {
-            'bnb': 'bed',
-            'hotel': 'hotel',
-            'school': 'school',
-            'residential': 'home',
-            'commercial': 'building',
-            'land': 'trees',
-            'industrial': 'factory',
-        }
-        return icons.get(property_type, 'home')
 
 
 class PropertiesListView(ListView):
+    """The search explorer: filters and cards beside a map of every result."""
     model = Property
     context_object_name = "properties"
-    paginate_by = 9
+    paginate_by = 12
     template_name = "home/properties/properties.html"
 
     def get_queryset(self):
-        queryset = Property.objects.filter(is_active=True)
-
-        # Get filter parameters
-        location = self.request.GET.get('location', '').strip()
-        property_type = self.request.GET.get('property_type', '')
-        min_price = self.request.GET.get('min_price', '')
-        max_price = self.request.GET.get('max_price', '')
-        bedrooms = self.request.GET.get('bedrooms', '')
-        bathrooms = self.request.GET.get('bathrooms', '')
-        availability = self.request.GET.get('availability', '')
-        amenities = self.request.GET.getlist('amenities', [])
-
-        # Location filter
-        if location:
-            queryset = queryset.filter(
-                Q(city__icontains=location) |
-                Q(state__icontains=location) |
-                Q(address__icontains=location) |
-                Q(country__icontains=location)
-            )
-
-        # Property type filter
-        if property_type and property_type != 'All':
-            queryset = queryset.filter(property_type=property_type)
-
-        # Price range filter
-        if min_price:
-            try:
-                queryset = queryset.filter(price__gte=float(min_price))
-            except (ValueError, TypeError):
-                pass
-        if max_price:
-            try:
-                queryset = queryset.filter(price__lte=float(max_price))
-            except (ValueError, TypeError):
-                pass
-
-        # Bedrooms filter
-        if bedrooms and bedrooms != 'Any':
-            if bedrooms == 'Studio':
-                queryset = queryset.filter(bedrooms=0)
-            elif bedrooms == '4+':
-                queryset = queryset.filter(bedrooms__gte=4)
-            else:
-                try:
-                    queryset = queryset.filter(bedrooms=int(bedrooms))
-                except (ValueError, TypeError):
-                    pass
-
-        # Bathrooms filter
-        if bathrooms and bathrooms != 'Any':
-            if bathrooms == '3+':
-                queryset = queryset.filter(bathrooms__gte=3)
-            else:
-                try:
-                    queryset = queryset.filter(bathrooms=float(bathrooms))
-                except (ValueError, TypeError):
-                    pass
-
-        # Availability filter
-        if availability and availability != 'All':
-            if availability == 'available':
-                queryset = queryset.filter(status=PropertyStatus.AVAILABLE)
-            elif availability == 'coming_soon':
-                queryset = queryset.filter(status=PropertyStatus.MAINTENANCE)
-
-        # Amenities filter
-        if amenities:
-            for amenity in amenities:
-                queryset = queryset.filter(amenities__name__icontains=amenity)
-
-        # Sorting
-        sort_by = self.request.GET.get('sort', 'newest')
-        if sort_by == 'newest':
-            queryset = queryset.order_by('-created_at')
-        elif sort_by == 'lowest_price':
-            queryset = queryset.order_by('price')
-        elif sort_by == 'highest_price':
-            queryset = queryset.order_by('-price')
-        elif sort_by == 'most_popular':
-            queryset = queryset.annotate(
-                booking_count=Count('bookings')
-            ).order_by('-booking_count')
-
-        return queryset.distinct().annotate(
-            avg_rating=Avg('reviews__rating'),
-            review_count=Count('reviews', distinct=True),
-        )
+        return filter_listings(
+            Property.objects.filter(is_active=True), self.request.GET
+        ).select_related('owner__profile')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        params = self.request.GET
+        listing = params.get('listing', '')
 
-        # Get filter parameters for template
-        context['current_location'] = self.request.GET.get('location', '')
-        context['current_property_type'] = self.request.GET.get('property_type', 'All')
-        context['current_min_price'] = self.request.GET.get('min_price', '')
-        context['current_max_price'] = self.request.GET.get('max_price', '')
-        context['current_bedrooms'] = self.request.GET.get('bedrooms', 'Any')
-        context['current_bathrooms'] = self.request.GET.get('bathrooms', 'Any')
-        context['current_availability'] = self.request.GET.get('availability', 'available')
-        context['current_sort'] = self.request.GET.get('sort', 'newest')
-        context['selected_amenities'] = self.request.GET.getlist('amenities', [])
+        # Tab counts respect every other filter.
+        others = params.copy()
+        others.pop('listing', None)
+        others.pop('page', None)
+        counts = mode_counts(Property.objects.filter(
+            pk__in=filter_listings(Property.objects.filter(is_active=True), others).values('pk')
+        ))
 
-        # Get all amenities for filter display
-        context['all_amenities'] = Amenity.objects.all()
+        def tab_url(value):
+            query = others.copy()
+            # Price bands differ between modes, so a tab change resets them.
+            query.pop('max_price', None)
+            query.pop('min_price', None)
+            if value:
+                query['listing'] = value
+            return '?' + query.urlencode()
 
-        # Get property types with display names
-        property_types = Property.objects.filter(
-            is_active=True
-        ).values('property_type').annotate(
-            count=Count('id')
-        )
+        page_query = params.copy()
+        page_query.pop('page', None)
 
-        # Add display names
-        for pt in property_types:
-            pt['display_name'] = dict(PropertyType.choices).get(pt['property_type'], pt['property_type'].capitalize())
-
-        context['property_types'] = property_types
-
-        # Price range stats
-        price_stats = Property.objects.filter(is_active=True).aggregate(
-            min_price=models.Min('price'),
-            max_price=models.Max('price'),
-            avg_price=models.Avg('price')
-        )
-        context['price_stats'] = price_stats
-
+        active = Property.objects.filter(is_active=True)
+        context.update({
+            'filters': params,
+            'listing': listing,
+            'querystring': page_query.urlencode(),
+            'mode_tabs': [('', 'All', sum(counts.values()), tab_url(''))] + [
+                (value, label, counts.get(value, 0), tab_url(value)) for value, label in MODE_LABELS
+            ],
+            'kinds': [
+                (value, label) for value, label in PropertyType.choices
+                if value in set(active.values_list('property_type', flat=True))
+            ],
+            'price_steps': [(str(v), label) for v, label in PRICE_STEPS.get(listing, ANY_PRICE_STEPS)],
+            'amenities': Amenity.objects.all(),
+            'selected_amenities': params.getlist('amenities'),
+            'map_points': map_points(
+                self.object_list.filter(latitude__isnull=False, longitude__isnull=False)[:MAP_POINT_LIMIT]
+            ),
+        })
         return context
+
 
 class PropertiesDetailView(DetailView):
     model = Property
     context_object_name = "property"
     template_name = "home/properties/about_property.html"
 
+    def get_queryset(self):
+        # Deactivated listings stay visible to their lister and staff only.
+        queryset = Property.objects.select_related('owner', 'owner__profile').prefetch_related('images', 'amenities')
+        user = self.request.user
+        if user.is_staff:
+            return queryset
+        visible = Q(is_active=True)
+        if user.is_authenticated:
+            visible |= Q(owner=user)
+        return queryset.filter(visible)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        property_obj = self.get_object()
+        property_obj = self.object
 
-        # Get similar properties
-        similar_properties = Property.objects.filter(
-            is_active=True,
-            status=PropertyStatus.AVAILABLE
-        ).exclude(
-            id=property_obj.id
-        ).filter(
-            Q(city=property_obj.city) | Q(property_type=property_obj.property_type)
-        ).annotate(
-            avg_rating=Avg('reviews__rating')
-        )[:3]
+        nearby = Q(property_type=property_obj.property_type)
+        if property_obj.city:
+            nearby |= Q(city=property_obj.city)
+        context['similar_properties'] = Property.objects.filter(
+            nearby, is_active=True, status=PropertyStatus.AVAILABLE,
+            listing_type=property_obj.listing_type,
+        ).exclude(id=property_obj.id).select_related('owner__profile')[:3]
 
-        context['similar_properties'] = similar_properties
+        context['lister_name'] = lister_name(property_obj.owner)
+        context['map_url'] = f"{reverse('home:properties')}?listing={property_obj.listing_type}#map"
 
         # Full ordered image list for the photo lightbox/mobile carousel —
         # the grid above only ever shows the main image + first 3 extras,
@@ -497,112 +354,19 @@ class DeleteReviewView(LoginRequiredMixin, View):
 
         return redirect('home:about_property', slug=property_obj.slug)
 
-MAP_PROPERTY_FIELDS = (
-    'id', 'title', 'property_type', 'city', 'state', 'latitude', 'longitude',
-    'price', 'bedrooms', 'bathrooms', 'main_image', 'slug', 'address',
-)
-
-# Hard cap on markers sent to the map per request — keeps the payload and
-# the browser's marker-rendering work bounded as the listings table grows,
-# instead of shipping every active property on every request.
-MAP_MARKER_LIMIT = 500
-
-
-def _apply_map_filters(properties, request):
-    property_type = request.GET.get('type', '')
-    search_query = request.GET.get('search', '')
-    min_price = request.GET.get('min_price', '')
-    max_price = request.GET.get('max_price', '')
-
-    if property_type and property_type != 'all':
-        properties = properties.filter(property_type=property_type)
-
-    if search_query:
-        properties = properties.filter(
-            Q(title__icontains=search_query) |
-            Q(city__icontains=search_query) |
-            Q(state__icontains=search_query) |
-            Q(address__icontains=search_query)
-        )
-
-    if min_price:
-        try:
-            properties = properties.filter(price__gte=float(min_price))
-        except (ValueError, TypeError):
-            pass
-
-    if max_price:
-        try:
-            properties = properties.filter(price__lte=float(max_price))
-        except (ValueError, TypeError):
-            pass
-
-    return properties
-
-
-def _serialize_properties_for_map(request):
-    """Shared by PropertyMapSearchListView and PropertyMapDataView so the
-    query + serialization logic (and its optimizations) live in one place."""
-    properties = Property.objects.filter(
-        is_active=True,
-        status=PropertyStatus.AVAILABLE,
-        latitude__isnull=False,
-        longitude__isnull=False,
-    ).only(*MAP_PROPERTY_FIELDS)
-
-    properties = _apply_map_filters(properties, request)
-    properties = properties[:MAP_MARKER_LIMIT]
-
-    properties_data = []
-    for prop in properties:
-        main_image = prop.main_image.url if prop.main_image else None
-        properties_data.append({
-            'id': prop.id,
-            'name': prop.title,
-            'type': prop.property_type,
-            'location': f"{prop.city}, {prop.state}",
-            'lat': float(prop.latitude),
-            'lng': float(prop.longitude),
-            'price': float(prop.price),
-            'beds': prop.bedrooms,
-            'baths': float(prop.bathrooms),
-            'rating': 4.5,  # You can add a rating field or calculate from reviews
-            'dist': '0.5 km',  # You can calculate distance from user location
-            'img': main_image or 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=400&auto=format&fit=crop&q=80',
-            'slug': prop.slug,
-            'address': prop.address,
-        })
-    return properties_data
-
-
-class PropertyMapSearchListView(View):
-    """
-    View for the map search page with dynamic properties
-    """
-    template_name = 'map/map_search.html'
+class PropertyMapRedirectView(View):
+    """Old map-search URL: send visitors to the explorer, keeping their search."""
 
     def get(self, request, *args, **kwargs):
-        properties_data = _serialize_properties_for_map(request)
-
-        context = {
-            'properties': json.dumps(properties_data),
-            'properties_count': len(properties_data),
-        }
-
-        return render(request, self.template_name, context)
-
-
-class PropertyMapDataView(View):
-    """
-    AJAX endpoint for getting property data for the map
-    """
-    def get(self, request, *args, **kwargs):
-        properties_data = _serialize_properties_for_map(request)
-
-        return JsonResponse({
-            'properties': properties_data,
-            'count': len(properties_data)
-        })
+        query = request.GET.copy()
+        for old, name in (('type', 'property_type'), ('search', 'q')):
+            value = query.pop(old, [''])[-1]
+            if value and value != 'all':
+                query[name] = value
+        url = reverse('home:properties')
+        if query:
+            url = f'{url}?{query.urlencode()}'
+        return redirect(f'{url}#map')
 
 
 # move
@@ -829,13 +593,23 @@ class MoverDetailView(DetailView):
         return context
 
 
+def lister_context(request, profile):
+    """Header, contact and branding details shared by a lister's public pages."""
+    owner = profile.user
+    return {
+        'owner_profile': profile,
+        'brand_name': lister_name(owner),
+        'profile_picture_url': profile.profile_picture.url if profile.profile_picture else None,
+        'whatsapp': whatsapp_digits(profile.owner_whatsapp_number or profile.phone_number),
+        'is_own_profile': request.user.is_authenticated and request.user.id == owner.id,
+        'is_bnb': profile.host_type == 'bnb',
+    }
+
+
 class OwnerPortfolioView(DetailView):
-    """
-    Public property-owner portfolio page - a standalone, branded landing
-    page a verified owner can share instead of their own website. No login
-    required (QR scannable). See templates/public_profile/owner_portfolio.html
-    and the redesign spec this implements.
-    """
+    """A lister's public page: their brand, listings, map and contact form.
+    BnB hosts, sellers and agencies share it; wording and default tabs follow
+    the account type. No login needed (it is meant to be shared and scanned)."""
     model = Profile
     template_name = 'public_profile/owner_portfolio.html'
     context_object_name = 'owner_profile'
@@ -846,233 +620,42 @@ class OwnerPortfolioView(DetailView):
         return Profile.objects.filter(role='owner', is_active=True, user__is_active=True).select_related('user')
 
     def get_context_data(self, **kwargs):
+        from django.core.paginator import Paginator
+        from .portfolio import get_owner_hero_images
+
         context = super().get_context_data(**kwargs)
         profile = self.object
-        owner_user = profile.user
+        owner = profile.user
+        params = self.request.GET
 
-        properties = Property.objects.filter(
-            owner=owner_user, is_active=True
-        ).order_by('-created_at')
+        listings = Property.objects.filter(owner=owner, is_active=True)
+        counts = mode_counts(listings)
+        filtered = filter_listings(listings, params).select_related('owner__profile')
+        page_obj = Paginator(filtered, 12).get_page(params.get('page'))
 
-        # ── Filters ──
-        request = self.request
-        price_min = request.GET.get('price_min')
-        price_max = request.GET.get('price_max')
-        bedrooms = request.GET.get('bedrooms')
-        bathrooms = request.GET.get('bathrooms')
-        property_type = request.GET.get('property_type')
-        city = request.GET.get('city')
-        status = request.GET.get('status')
-        search = request.GET.get('search', '').strip()
+        page_query = params.copy()
+        page_query.pop('page', None)
 
-        if search:
-            properties = properties.filter(
-                Q(title__icontains=search) | Q(city__icontains=search) |
-                Q(state__icontains=search) | Q(address__icontains=search)
-            )
-        if price_min:
-            properties = properties.filter(price__gte=price_min)
-        if price_max:
-            properties = properties.filter(price__lte=price_max)
-        if bedrooms:
-            properties = properties.filter(bedrooms__gte=bedrooms)
-        if bathrooms:
-            properties = properties.filter(bathrooms__gte=bathrooms)
-        if property_type:
-            properties = properties.filter(property_type=property_type)
-        if city:
-            properties = properties.filter(city__iexact=city)
-        if status:
-            properties = properties.filter(status=status)
+        reviews = PropertyReview.objects.filter(property__owner=owner)
+        stats = reviews.aggregate(avg=Avg('rating'), count=Count('id'))
 
-        total_properties = Property.objects.filter(owner=owner_user, is_active=True).count()
-
-        # ── Pagination: 9 per page (3x3 grid) ──
-        from django.core.paginator import Paginator
-        paginator = Paginator(properties, 9)
-        page_obj = paginator.get_page(request.GET.get('page'))
-
-        # ── Filter option lists (cities from this owner's own listings only) ──
-        owner_cities = (
-            Property.objects.filter(owner=owner_user, is_active=True)
-            .exclude(city='').values_list('city', flat=True).distinct().order_by('city')
-        )
-
-        # ── Category section (property types this owner has, with counts) -
-        #    also doubles as a filter: clicking one links to ?property_type=X ──
-        type_labels = dict(PropertyType.choices)
-        CATEGORY_ICONS = {
-            'bnb': 'bed', 'hotel': 'hotel', 'school': 'school',
-            'residential': 'home', 'commercial': 'store',
-            'land': 'map', 'industrial': 'factory',
-        }
-        category_breakdown = [
-            {
-                'value': row['property_type'],
-                'label': type_labels.get(row['property_type'], row['property_type']),
-                'count': row['count'],
-                'icon': CATEGORY_ICONS.get(row['property_type'], 'building'),
-            }
-            for row in Property.objects.filter(owner=owner_user, is_active=True)
-            .values('property_type').annotate(count=Count('id')).order_by('-count')
-        ]
-
-        # ── Region marquee (cities this owner has listings in, with counts) -
-        #    also doubles as a filter: clicking one links to ?city=X. Always
-        #    shows at least 5 cards (padded with 0-listing placeholder
-        #    cities) so the infinite-scroll marquee always has enough width
-        #    to loop smoothly instead of sitting static/flush-left. Each
-        #    card also carries a photo - a real listing's photo for cities
-        #    the owner actually has properties in, one of the same static
-        #    fallback photos used by the hero (see home/portfolio.py) for
-        #    the 0-listing padding cities, so there's never a blank tile. ──
-        from .portfolio import STATIC_HERO_IMAGES
-
-        def _image_url(stored_path):
-            if not stored_path:
-                return None
-            from django.core.files.storage import default_storage
-            return default_storage.url(stored_path)
-
-        region_breakdown = []
-        for row in (
-            Property.objects.filter(owner=owner_user, is_active=True)
-            .exclude(city='').values('city').annotate(count=Count('id')).order_by('-count')
-        ):
-            sample_property = (
-                Property.objects.filter(owner=owner_user, is_active=True, city=row['city'])
-                .exclude(main_image='').order_by('-created_at').first()
-            )
-            region_breakdown.append({
-                'city': row['city'],
-                'count': row['count'],
-                'image_url': _image_url(sample_property.main_image) if sample_property else None,
-            })
-
-        MIN_REGION_CARDS = 5
-        FALLBACK_REGIONS = [
-            'Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret',
-            'Thika', 'Machakos', 'Kiambu', 'Naivasha', 'Malindi',
-        ]
-        if len(region_breakdown) < MIN_REGION_CARDS:
-            existing_cities = {row['city'].strip().lower() for row in region_breakdown}
-            for i, fallback_city in enumerate(FALLBACK_REGIONS):
-                if len(region_breakdown) >= MIN_REGION_CARDS:
-                    break
-                if fallback_city.strip().lower() in existing_cities:
-                    continue
-                region_breakdown.append({
-                    'city': fallback_city, 'count': 0,
-                    'image_url': STATIC_HERO_IMAGES[i % len(STATIC_HERO_IMAGES)],
-                })
-                existing_cities.add(fallback_city.strip().lower())
-
-        # Region cards with no image at all (e.g. a real city where none of
-        # the owner's listings in it have a main_image yet) still fall back
-        # to a static photo rather than showing a blank tile.
-        for i, row in enumerate(region_breakdown):
-            if not row['image_url']:
-                row['image_url'] = STATIC_HERO_IMAGES[i % len(STATIC_HERO_IMAGES)]
-
-        # ── Hero slideshow images (cached - see home/portfolio.py) ──
-        from .portfolio import get_owner_hero_images
-        hero_images = get_owner_hero_images(owner_user)
-
-        # ── Reviews, aggregated across all of this owner's properties ──
-        reviews = (
-            PropertyReview.objects.filter(property__owner=owner_user, comment__gt='')
-            .select_related('user', 'property')
-            .order_by('-created_at')[:12]
-        )
-        review_stats = PropertyReview.objects.filter(property__owner=owner_user).aggregate(
-            avg_rating=Avg('rating'), count=Count('id')
-        )
-
-        # ── Featured properties strip: this owner's most recent listings
-        #    that actually have a photo, each carrying its own aggregate
-        #    rating (if it has reviews). Deliberately independent of the
-        #    paginated/filtered `properties` queryset above so it always
-        #    shows genuine highlights regardless of whatever filter a
-        #    visitor currently has applied to the main listings grid.
-        featured_properties = list(
-            Property.objects.filter(owner=owner_user, is_active=True)
-            .exclude(main_image='')
-            .annotate(avg_rating=Avg('reviews__rating'), rating_count=Count('reviews'))
-            .order_by('-created_at')[:8]
-        )
-        if not featured_properties:
-            featured_properties = list(
-                Property.objects.filter(owner=owner_user, is_active=True)
-                .annotate(avg_rating=Avg('reviews__rating'), rating_count=Count('reviews'))
-                .order_by('-created_at')[:8]
-            )
-
-        # Preserve applied filters across pagination links, but not the page
-        # number itself - that's supplied fresh by each link
-        # (?page=N&{{ querystring }}). Leaving 'page' in here stacked
-        # duplicate page params (?page=2&page=1&page=3...) since the
-        # querystring captured at request time still held the OLD page value.
-        querystring_params = request.GET.copy()
-        querystring_params.pop('page', None)
-        querystring = querystring_params.urlencode()
-
-        # ── Hero rotating tagline words. The owner's actual name stays
-        #    fixed (separate <h1>, not part of this list) - only the line
-        #    underneath it rotates. Their own tagline (if set) leads, then
-        #    a few generic static phrases.
-        hero_taglines = []
-        if profile.owner_tagline:
-            hero_taglines.append(profile.owner_tagline)
-        hero_taglines += [
-            'Find your next home, sourced with care.',
-            'Verified listings. Honest advice.',
-            'Helping Kenyans find their place.',
-        ]
-
-        # ── Fallback testimonials, shown only when this owner has zero real
-        #    reviews yet. Kept generic and role-labeled rather than
-        #    attributed to a fabricated named person - these are clearly
-        #    marked "Example" in the template, not presented as real
-        #    reviews from real clients.
-        fallback_testimonials = [
-            {'role': 'Home Seeker', 'text': "Communication was clear from the first message to move-in day. Exactly what I was looking for."},
-            {'role': 'Property Investor', 'text': "Listings were accurate and well documented - no surprises when I viewed the property in person."},
-            {'role': 'Long-term Tenant', 'text': "Responsive, professional, and easy to reach whenever I had a question about the property."},
-        ]
-
-        # Chunk reviews (or the fallback set) into groups of up to 3 so the
-        # "What Clients Say" section reads as a tidy 3-card row on wide
-        # screens - each group becomes one carousel panel, rather than one
-        # oversized card shown at a time.
-        review_display_list = list(reviews) if reviews else fallback_testimonials
-        review_groups = [review_display_list[i:i + 3] for i in range(0, len(review_display_list), 3)]
-
-        from decimal import Decimal
-        years_active = max(1, (timezone.now() - owner_user.date_joined).days // 365)
-
+        context.update(lister_context(self.request, profile))
         context.update({
-            'properties': page_obj,
             'page_obj': page_obj,
-            'total_properties': total_properties,
-            'property_types': PropertyType.choices,
-            'property_statuses': PropertyStatus.choices,
-            'owner_cities': owner_cities,
-            'category_breakdown': category_breakdown,
-            'region_breakdown': region_breakdown,
-            'hero_images': hero_images,
-            'hero_taglines': hero_taglines,
-            'years_active': years_active,
-            'brand_name': profile.owner_brand_name or profile.get_full_name() or owner_user.username,
-            'profile_picture_url': profile.profile_picture.url if profile.profile_picture else None,
-            'profile_picture_data_uri': file_field_to_data_uri(profile.profile_picture),
-            'is_own_profile': request.user.is_authenticated and request.user.id == owner_user.id,
-            'reviews': reviews,
-            'review_avg': review_stats['avg_rating'] or 0,
-            'review_count': review_stats['count'] or 0,
-            'featured_properties': featured_properties,
-            'fallback_testimonials': fallback_testimonials,
-            'review_groups': review_groups,
-            'querystring': querystring,
+            'properties': page_obj.object_list,
+            'total_properties': sum(counts.values()),
+            'listing': params.get('listing', ''),
+            'mode_tabs': [(value, label, counts[value]) for value, label in MODE_LABELS if counts.get(value)],
+            'search': (params.get('q') or '')[:100],
+            'querystring': page_query.urlencode(),
+            'map_points': map_points(
+                filtered[:MAP_POINT_LIMIT],
+                lambda p: reverse('home:public_profile_property_detail', args=[owner.username, p.slug]),
+            ),
+            'hero_images': get_owner_hero_images(owner),
+            'reviews': reviews.exclude(comment='').select_related('user', 'property').order_by('-created_at')[:6],
+            'review_avg': stats['avg'] or 0,
+            'review_count': stats['count'],
             'contact_form': OwnerContactForm(),
         })
         return context
@@ -1101,6 +684,7 @@ class OwnerContactSubmitView(View):
             if request.user.is_authenticated:
                 message.user = request.user
             message.save()
+            send_lister_message_email(message)
             messages.success(request, "Message sent! The owner will be in touch soon.")
         else:
             messages.error(request, "Please check the form - " + " ".join(
@@ -1137,7 +721,6 @@ class PublicProfilePropertyDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         prop = self.object
-        profile = prop.owner.profile
 
         all_images = []
         if prop.main_image:
@@ -1145,18 +728,15 @@ class PublicProfilePropertyDetailView(DetailView):
         for img in prop.images.all():
             all_images.append({'url': img.image.url, 'caption': img.caption or prop.title})
 
-        similar_properties = Property.objects.filter(
-            owner=prop.owner, is_active=True, property_type=prop.property_type
-        ).exclude(pk=prop.pk)[:3]
-
+        context.update(lister_context(self.request, prop.owner.profile))
         context.update({
-            'owner_profile': profile,
-            'brand_name': profile.owner_brand_name or profile.get_full_name() or prop.owner.username,
-            'profile_picture_url': profile.profile_picture.url if profile.profile_picture else None,
-            'profile_picture_data_uri': file_field_to_data_uri(profile.profile_picture),
-            'is_own_profile': self.request.user.is_authenticated and self.request.user.id == prop.owner.id,
-            'all_images': all_images,
-            'similar_properties': similar_properties,
+            'all_property_images': all_images,
+            'similar_properties': Property.objects.filter(
+                owner=prop.owner, is_active=True
+            ).exclude(pk=prop.pk).select_related('owner__profile')[:3],
+            'contact_form': OwnerContactForm(
+                initial={'message': f'Hi, I am interested in "{prop.title}".'}
+            ),
         })
         return context
 

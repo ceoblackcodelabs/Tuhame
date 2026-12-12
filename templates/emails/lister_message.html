@@ -1,0 +1,11 @@
+{% extends "emails/_base_email.html" %}
+{% block title %}New enquiry - {{ site_name }}{% endblock %}
+{% block body %}
+<p style="font-size:16px;margin:0 0 16px;">Hi {{ owner.get_full_name|default:owner.username }}, someone sent you a message from your public page.</p>
+<p style="font-size:14px;line-height:1.6;margin:0 0 8px;">
+  <strong>From:</strong> {{ contact_message.name }} &lt;{{ contact_message.email }}&gt;<br />
+  <strong>Phone:</strong> {{ contact_message.phone|default:"Not provided" }}
+</p>
+<p style="font-size:14px;line-height:1.6;white-space:pre-wrap;border-left:3px solid #f5a11f;padding-left:12px;margin:16px 0 0;">{{ contact_message.message }}</p>
+<p style="font-size:13px;color:#647089;margin:16px 0 0;">Reply to them directly. Never ask for money before a viewing or a confirmed booking.</p>
+{% endblock %}

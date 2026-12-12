@@ -113,15 +113,7 @@ class Dashboard(LoginRequiredMixin, TemplateView):
         bar_chart_labels = []
         bar_chart_data = []
 
-        type_display = {
-            'bnb': 'BNB',
-            'hotel': 'Hotel',
-            'school': 'School',
-            'residential': 'Residential',
-            'commercial': 'Commercial',
-            'land': 'Land',
-            'industrial': 'Industrial'
-        }
+        type_display = dict(PropertyType.choices)
 
         for ptype in property_types:
             bar_chart_labels.append(type_display.get(ptype['property_type'], ptype['property_type']))
@@ -179,11 +171,9 @@ class Dashboard(LoginRequiredMixin, TemplateView):
         for property in recent_properties:
             open_projects.append({
                 'title': property.title,
-                'description': f"{property.city}, {property.state}",
+                'description': property.place,
                 'time': property.created_at.strftime('%H:%M'),
-                'time_ago': property.created_at.strftime('%I:%M %p'),
-                'tasks': property.amenities.count(),
-                'issues': property.units.count()
+                'time_ago': property.created_at.strftime('%I:%M %p')
             })
 
         context['open_projects'] = open_projects

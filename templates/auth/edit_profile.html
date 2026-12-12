@@ -179,7 +179,7 @@
 
   .edit-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
     gap: 0.85rem;
   }
 
@@ -410,14 +410,18 @@
             <span class="edit-section-icon">{% icon "category" %}</span> Account Role
           </div>
           <p style="font-size:0.85rem;color:var(--gray-400);margin-bottom:1rem;">
-            Choose how you use 2Hame. <strong>House Hunter</strong> if you're looking for a place to move into.
-            <strong>Property Owner</strong> if you list and manage properties — this requires a quick review by our team.
-            <strong>Mover</strong> if you help people move — you'll get a public portfolio hunters can browse.
+            Choose how you use 2Hame. To sell, rent out, host or manage property pick <strong>Property Owner</strong>,
+            then say which kind you are. Verification by our team unlocks the tenant and rent tools.
           </p>
           <div class="edit-field full-width">
             {{ form.role.label_tag }}
             {{ form.role }}
             {% if form.role.errors %}<div class="edit-field-error">{{ form.role.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="edit-field full-width" data-lister-only {% if form.role.value != 'owner' %}style="display:none"{% endif %}>
+            {{ form.host_type.label_tag }}
+            {{ form.host_type }}
+            <div class="edit-field-hint">Sets the wording on your public page and the defaults when you add a listing.</div>
           </div>
           {% if user.profile.role == 'owner' %}
             {% if user.profile.is_verified_owner %}
@@ -430,9 +434,9 @@
           {% endif %}
         </div>
 
-        <!-- Owner Public Profile (shown only to verified property owners) -->
-        {% if user.profile.role == 'owner' and user.profile.is_verified_owner %}
-        <div class="edit-section-card" id="owner-profile-section">
+        <!-- Public page for owners, BnB hosts and managers -->
+        <!-- always rendered, so saving never blanks these fields -->
+        <div class="edit-section-card" id="owner-profile-section" data-lister-only {% if form.role.value != 'owner' %}style="display:none"{% endif %}>
           <div class="edit-section-title">
             <span class="edit-section-icon">{% icon "home" %}</span> Public Profile
           </div>
@@ -474,6 +478,12 @@
             <span class="edit-section-icon">{% icon "globe" %}</span> Social Links
           </div>
           <div class="edit-grid">
+            <div class="edit-field full-width">
+              {{ form.owner_airbnb_url.label_tag }}
+              {{ form.owner_airbnb_url }}
+              {% if form.owner_airbnb_url.errors %}<div class="edit-field-error">{{ form.owner_airbnb_url.errors.0 }}</div>{% endif %}
+              <div class="edit-field-hint">Your Airbnb profile or listing. Guests book there; 2Hame only lists.</div>
+            </div>
             <div class="edit-field">
               {{ form.owner_instagram_url.label_tag }}
               {{ form.owner_instagram_url }}
@@ -492,7 +502,6 @@
             </div>
           </div>
         </div>
-        {% endif %}
 
         <!-- Service provider profile (shown only for the Service Provider role) -->
         <div class="edit-section-card" id="provider-section" style="{% if user.profile.role != 'provider' %}display:none;{% endif %}">
@@ -877,6 +886,13 @@
     });
     setTimeout(() => providerMap.invalidateSize(), 150);
   }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const role = document.getElementById('id_role');
+    if (!role) return;
+    role.addEventListener('change', () => document.querySelectorAll('[data-lister-only]').forEach(
+      el => { el.style.display = role.value === 'owner' ? '' : 'none'; }));
+  });
 
   document.addEventListener('DOMContentLoaded', function () {
     const roleField = document.getElementById('id_role');

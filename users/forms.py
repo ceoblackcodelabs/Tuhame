@@ -1,12 +1,23 @@
 # apps/profiles/forms.py
 from django import forms
 from django.contrib.auth import get_user_model
-from .models import Profile, ServiceCategory
+from .models import HostType, Profile, ServiceCategory
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import RegexValidator
 from django.core.exceptions import ValidationError
 
 User = get_user_model()
+
+# What people pick at sign-up -> (stored role, host type). Owners, BnB hosts and
+# property managers all use the "owner" (lister) role.
+ACCOUNT_TYPES = {
+    'hunter': ('hunter', HostType.OWNER),
+    'owner': ('owner', HostType.OWNER),
+    'bnb': ('owner', HostType.BNB),
+    'manager': ('owner', HostType.MANAGER),
+    'provider': ('provider', HostType.OWNER),
+    'mover': ('mover', HostType.OWNER),
+}
 
 
 class PasswordResetRequestForm(forms.Form):
@@ -60,6 +71,7 @@ class ProfileForm(forms.ModelForm):
         model = Profile
         fields = [
             'role',
+            'host_type',
             'full_name',
             'bio',
             'profile_picture',
@@ -103,6 +115,7 @@ class ProfileForm(forms.ModelForm):
             'owner_facebook_url',
             'owner_youtube_url',
             'owner_tiktok_url',
+            'owner_airbnb_url',
         ]
         widgets = {
             'profile_picture': PlainClearableFileInput(attrs={
@@ -148,6 +161,7 @@ class ProfileForm(forms.ModelForm):
             'owner_facebook_url': forms.URLInput(attrs={'placeholder': 'https://facebook.com/yourbusiness'}),
             'owner_youtube_url': forms.URLInput(attrs={'placeholder': 'https://youtube.com/@yourbusiness'}),
             'owner_tiktok_url': forms.URLInput(attrs={'placeholder': 'https://tiktok.com/@yourbusiness'}),
+            'owner_airbnb_url': forms.URLInput(attrs={'placeholder': 'https://www.airbnb.com/users/show/…'}),
             'bio': forms.Textarea(attrs={
                 'rows': 4,
                 'placeholder': 'Tell us about yourself...'
@@ -195,6 +209,12 @@ class ProfileForm(forms.ModelForm):
                 field.widget.attrs.setdefault('class', 'form-control')
             elif field_name in ['bio', 'address']:
                 field.widget.attrs.setdefault('class', 'form-control')
+        self.fields['host_type'].required = False
+        self.fields['host_type'].label = 'What best describes you?'
+
+    def clean_host_type(self):
+        # Not submitted -> keep what the profile already has.
+        return self.cleaned_data.get('host_type') or self.instance.host_type
 
     def clean_phone_number(self):
         """Validate phone number format"""
@@ -290,10 +310,12 @@ class UserRegistrationForm(forms.ModelForm):
 
     role = forms.ChoiceField(
         choices=[
-            ('hunter', '🔎 House Hunter - I\'m looking for a place'),
-            ('owner', '🏠 Property Owner - I list properties'),
-            ('mover', '🚚 Mover - I help people move'),
-            ('provider', '🛠️ Service Provider - plumber, electrician, cleaner…'),
+            ('hunter', 'House Hunter'),
+            ('owner', 'Owner / Seller'),
+            ('bnb', 'BnB Host'),
+            ('manager', 'Property Manager'),
+            ('provider', 'Service Provider'),
+            ('mover', 'Mover'),
         ],
         initial='hunter',
         required=True,
@@ -402,6 +424,10 @@ class UserRegistrationForm(forms.ModelForm):
         if cleaned_data.get('role') == 'provider' and not cleaned_data.get('service_category'):
             self.add_error('service_category', 'Pick the service you offer.')
 
+        account = cleaned_data.get('role')
+        if account in ACCOUNT_TYPES:
+            cleaned_data['role'], cleaned_data['host_type'] = ACCOUNT_TYPES[account]
+
         return cleaned_data
 
     def save(self, commit=True):
@@ -424,6 +450,7 @@ class UserRegistrationForm(forms.ModelForm):
                 profile.phone_number = self.cleaned_data.get('phone_number', '')
                 profile.city = self.cleaned_data.get('city', '')
                 profile.role = role
+                profile.host_type = self.cleaned_data.get('host_type', HostType.OWNER)
                 if role == 'provider':
                     profile.service_category = self.cleaned_data.get('service_category', '')
                 profile.save()
@@ -439,6 +466,7 @@ class UserRegistrationForm(forms.ModelForm):
                     phone_number=self.cleaned_data.get('phone_number', ''),
                     city=self.cleaned_data.get('city', ''),
                     role=role,
+                    host_type=self.cleaned_data.get('host_type', HostType.OWNER),
                     service_category=self.cleaned_data.get('service_category', '') if role == 'provider' else '',
                 )
                 if role == 'owner':

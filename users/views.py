@@ -1,4 +1,5 @@
 # apps/dashboard/views.py
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import FormView, TemplateView, DetailView, UpdateView, View, CreateView, ListView
 from .models import Profile
 from django.http import JsonResponse, Http404
@@ -54,10 +55,14 @@ class LoginView(FormView):
         everyone else to the home page.
         """
         next_url = self.request.GET.get('next') or self.request.POST.get('next')
-        if next_url and next_url.startswith('/'):
+        # Only ever redirect within this site ('//evil.com' starts with '/' too).
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure()
+        ):
             return next_url
-        if user and hasattr(user, 'profile') and user.profile.role == 'owner' and user.profile.is_verified_owner:
-            return reverse_lazy('home:home')
+        profile = getattr(user, 'profile', None)
+        if profile and profile.can_list_properties():
+            return reverse_lazy('property_list')
         return reverse_lazy('home:home')
 
     def dispatch(self, request, *args, **kwargs):
@@ -132,6 +137,14 @@ class RegisterView(CreateView):
         if request.user.is_authenticated:
             return redirect('dashboard')
         return super().dispatch(request, *args, **kwargs)
+
+    def get_initial(self):
+        initial = super().get_initial()
+        # Landing-page links preselect the account type: ?type=bnb etc.
+        from .forms import ACCOUNT_TYPES
+        if self.request.GET.get('type') in ACCOUNT_TYPES:
+            initial['role'] = self.request.GET['type']
+        return initial
 
     def form_valid(self, form):
         """Save user and log them in"""

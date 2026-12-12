@@ -27,6 +27,7 @@
    has:
    ```
    DEBUG=False
+   SECRET_KEY=...   # required; the app refuses to start without it when DEBUG=False
    DB_ENGINE=mysql
    DB_NAME=...
    DB_USER=...
@@ -106,6 +107,16 @@
    if your setup uses that convention).
 
 That's it — no settings.py edits, no gunicorn to think about.
+
+Generate a `SECRET_KEY` once and keep it (changing it signs everyone out):
+
+```
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+`/media/` is served through Django (`Tuhame/media_views.py`): listing photos are
+public, while tenant IDs, contracts, receipts and reports are only given to the
+people on that record. Do not point the web server straight at `media/`.
 
 ## Local development
 

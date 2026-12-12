@@ -1,22 +1,58 @@
 # apps/properties/models.py
+import re
+
 from django.db import models
+from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
 from django.utils.text import slugify
 from Tuhame.upload_validators import validate_property_image
+from Tuhame.url_validators import validate_airbnb_url, validate_web_url
 
 User = get_user_model()
 
 
 class PropertyType(models.TextChoices):
-    BNB = 'bnb', 'Bed & Breakfast'
+    APARTMENT = 'apartment', 'Apartment'
+    HOUSE = 'house', 'House'
+    VILLA = 'villa', 'Villa'
+    STUDIO = 'studio', 'Studio'
+    ROOM = 'room', 'Room'
+    COTTAGE = 'cottage', 'Cottage / Cabin'
+    BNB = 'bnb', 'BnB / Guest House'
     HOTEL = 'hotel', 'Hotel'
-    SCHOOL = 'school', 'School'
     RESIDENTIAL = 'residential', 'Residential'
     COMMERCIAL = 'commercial', 'Commercial'
-    LAND = 'land', 'Land'
+    OFFICE = 'office', 'Office'
+    SHOP = 'shop', 'Shop'
+    EVENT = 'event_space', 'Event Space'
+    LAND = 'land', 'Land / Plot'
     INDUSTRIAL = 'industrial', 'Industrial'
+    SCHOOL = 'school', 'School'
+    OTHER = 'other', 'Other'
+
+
+class ListingType(models.TextChoices):
+    SHORT_STAY = 'short_stay', 'BnB / Short stay'
+    RENT = 'rent', 'For rent'
+    SALE = 'sale', 'For sale'
+
+
+class PricePeriod(models.TextChoices):
+    NIGHT = 'night', 'Per night'
+    WEEK = 'week', 'Per week'
+    MONTH = 'month', 'Per month'
+    YEAR = 'year', 'Per year'
+    TOTAL = 'total', 'Total price'
+
+
+# Which price periods make sense for each kind of listing (first = default).
+PERIODS_FOR = {
+    ListingType.SHORT_STAY: (PricePeriod.NIGHT, PricePeriod.WEEK, PricePeriod.MONTH),
+    ListingType.RENT: (PricePeriod.MONTH, PricePeriod.WEEK, PricePeriod.YEAR),
+    ListingType.SALE: (PricePeriod.TOTAL,),
+}
 
 
 class PropertyStatus(models.TextChoices):
@@ -44,30 +80,48 @@ class Property(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(unique=True, blank=True)
     property_type = models.CharField(max_length=20, choices=PropertyType.choices)
+    listing_type = models.CharField(
+        max_length=12, choices=ListingType.choices, default=ListingType.RENT, db_index=True
+    )
     status = models.CharField(max_length=20, choices=PropertyStatus.choices, default=PropertyStatus.AVAILABLE)
 
     # Location
     address = models.TextField()
     city = models.CharField(max_length=100)
-    state = models.CharField(max_length=100)
-    zip_code = models.CharField(max_length=20)
-    country = models.CharField(max_length=100, default='USA')
+    state = models.CharField('County', max_length=100, blank=True)
+    zip_code = models.CharField('Postal code', max_length=20, blank=True)
+    country = models.CharField(max_length=100, default='Kenya')
     latitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
 
     # Property Details
     description = models.TextField()
-    area_sqft = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
-    bedrooms = models.IntegerField(default=0, validators=[MinValueValidator(0)])
-    bathrooms = models.DecimalField(max_digits=3, decimal_places=1, default=0)
-    floor_number = models.IntegerField(default=0)
-    total_floors = models.IntegerField(default=1)
+    area_sqft = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)]
+    )
+    bedrooms = models.IntegerField(default=0, blank=True, validators=[MinValueValidator(0)])
+    bathrooms = models.DecimalField(max_digits=3, decimal_places=1, default=0, blank=True)
+    floor_number = models.IntegerField(default=0, blank=True)
+    total_floors = models.IntegerField(default=1, blank=True)
     year_built = models.IntegerField(blank=True, null=True)
 
     # Financial
-    price = models.DecimalField(max_digits=12, decimal_places=2)
-    security_deposit = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    maintenance_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    price = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    price_period = models.CharField(max_length=6, choices=PricePeriod.choices, default=PricePeriod.MONTH, blank=True)
+    cleaning_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    security_deposit = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    maintenance_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    # Short stays. Booking happens on Airbnb / Booking.com - we only link out.
+    max_guests = models.PositiveSmallIntegerField(blank=True, null=True)
+    beds = models.PositiveSmallIntegerField(blank=True, null=True)
+    check_in_time = models.TimeField(blank=True, null=True)
+    check_out_time = models.TimeField(blank=True, null=True)
+    house_rules = models.TextField(blank=True)
+    airbnb_url = models.URLField('Airbnb link', max_length=500, blank=True, validators=[validate_airbnb_url])
+    booking_url = models.URLField(
+        'Other booking link', max_length=500, blank=True, validators=[validate_web_url]
+    )
 
     # Ownership
     owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name='owned_properties')
@@ -84,7 +138,7 @@ class Property(models.Model):
 
     # Availability
     available_from = models.DateField(default=timezone.now)
-    minimum_lease_days = models.IntegerField(default=30)
+    minimum_lease_days = models.IntegerField(default=30, blank=True)
     maximum_lease_days = models.IntegerField(blank=True, null=True)
 
     # Metadata
@@ -101,14 +155,65 @@ class Property(models.Model):
             models.Index(fields=['is_active', 'status']),
             models.Index(fields=['-created_at']),
             models.Index(fields=['owner', 'is_active']),
+            models.Index(fields=['listing_type', 'is_active']),
         ]
 
     def __str__(self):
         return f"{self.title} ({self.get_property_type_display()})"
 
+    def _unique_slug(self):
+        base = slugify(self.title)[:44] or 'listing'
+        slug, n = base, 2
+        while Property.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+            slug, n = f'{base}-{n}', n + 1
+        return slug
+
+    def get_absolute_url(self):
+        return reverse('home:about_property', kwargs={'slug': self.slug})
+
+    @property
+    def is_short_stay(self):
+        return self.listing_type == ListingType.SHORT_STAY
+
+    @property
+    def price_suffix(self):
+        return {'night': '/ night', 'week': '/ week', 'month': '/ month', 'year': '/ year'}.get(self.price_period, '')
+
+    @property
+    def price_compact(self):
+        """Short form for map pins: 8.5M, 45K, 3,500."""
+        value = float(self.price or 0)
+        if value >= 1_000_000:
+            return f'{value / 1_000_000:.1f}'.rstrip('0').rstrip('.') + 'M'
+        if value >= 10_000:
+            return f'{value / 1000:.1f}'.rstrip('0').rstrip('.') + 'K'
+        return f'{value:,.0f}'
+
+    @property
+    def price_label(self):
+        return f'KES {float(self.price or 0):,.0f} {self.price_suffix}'.strip()
+
+    @property
+    def place(self):
+        """'Kilimani, Nairobi' - without repeating a city that is its own county."""
+        return ', '.join(dict.fromkeys(p for p in (self.city, self.state) if p))
+
+    @property
+    def whatsapp_number(self):
+        """The lister's public WhatsApp number (digits only), or ''."""
+        profile = getattr(self.owner, 'profile', None)
+        digits = re.sub(r'\D', '', profile.owner_whatsapp_number or '') if profile else ''
+        # wa.me needs the country code; local Kenyan numbers start with 0.
+        if len(digits) == 10 and digits.startswith('0'):
+            digits = '254' + digits[1:]
+        return digits
+
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.title)
+            self.slug = self._unique_slug()
+        allowed = PERIODS_FOR.get(self.listing_type, (PricePeriod.MONTH,))
+        if self.price_period not in allowed:
+            self.price_period = allowed[0]
         if self.main_image:
             from Tuhame.image_utils import optimize_image_field
             optimize_image_field(self.main_image, max_dimension=1600)

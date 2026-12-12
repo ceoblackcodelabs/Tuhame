@@ -220,15 +220,15 @@
                                                 <i class="mdi mdi-eye"></i>
                                             </a>
                                             {% if viewing.status == 'pending' %}
-                                                <a href="{% url 'confirm_viewing' viewing.pk %}" class="btn btn-sm btn-success" title="Confirm" onclick="return confirm('Confirm this viewing?')">
+                                                <a data-post href="{% url 'confirm_viewing' viewing.pk %}" class="btn btn-sm btn-success" title="Confirm" onclick="return confirm('Confirm this viewing?')">
                                                     <i class="mdi mdi-check"></i>
                                                 </a>
-                                                <a href="{% url 'cancel_viewing' viewing.pk %}" class="btn btn-sm btn-danger" title="Cancel" onclick="return confirm('Cancel this viewing?')">
+                                                <a data-post href="{% url 'cancel_viewing' viewing.pk %}" class="btn btn-sm btn-danger" title="Cancel" onclick="return confirm('Cancel this viewing?')">
                                                     <i class="mdi mdi-close"></i>
                                                 </a>
                                             {% endif %}
                                             {% if viewing.status == 'confirmed' %}
-                                                <a href="{% url 'complete_viewing' viewing.pk %}" class="btn btn-sm btn-info" title="Complete" onclick="return confirm('Mark this viewing as completed?')">
+                                                <a data-post href="{% url 'complete_viewing' viewing.pk %}" class="btn btn-sm btn-info" title="Complete" onclick="return confirm('Mark this viewing as completed?')">
                                                     <i class="mdi mdi-check-all"></i>
                                                 </a>
                                             {% endif %}

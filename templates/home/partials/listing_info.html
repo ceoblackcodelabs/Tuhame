@@ -1,0 +1,40 @@
+{% load humanize %}
+<div class="x-facts">
+  <div><small>Type</small><b>{{ property.get_property_type_display }}</b></div>
+  {% if property.listing_type == 'short_stay' and property.max_guests %}<div><small>Guests</small><b>Up to {{ property.max_guests }}</b></div>{% endif %}
+  {% if property.bedrooms %}<div><small>Bedrooms</small><b>{{ property.bedrooms }}</b></div>{% endif %}
+  {% if property.listing_type == 'short_stay' and property.beds %}<div><small>Beds</small><b>{{ property.beds }}</b></div>{% endif %}
+  {% if property.bathrooms %}<div><small>Bathrooms</small><b>{{ property.bathrooms|floatformat:"-1" }}</b></div>{% endif %}
+  {% if property.area_sqft %}<div><small>Size</small><b>{{ property.area_sqft|floatformat:"0"|intcomma }} sq ft</b></div>{% endif %}
+  {% if property.listing_type == 'short_stay' %}
+    {% if property.check_in_time %}<div><small>Check-in</small><b>From {{ property.check_in_time|time:"H:i" }}</b></div>{% endif %}
+    {% if property.check_out_time %}<div><small>Check-out</small><b>By {{ property.check_out_time|time:"H:i" }}</b></div>{% endif %}
+    {% if property.minimum_lease_days %}<div><small>Minimum stay</small><b>{{ property.minimum_lease_days }} night{{ property.minimum_lease_days|pluralize }}</b></div>{% endif %}
+  {% else %}
+    {% if property.year_built %}<div><small>Built</small><b>{{ property.year_built }}</b></div>{% endif %}
+    {% if property.floor_number %}<div><small>Floor</small><b>{{ property.floor_number }}{% if property.total_floors %} of {{ property.total_floors }}{% endif %}</b></div>{% endif %}
+    {% if property.listing_type == 'rent' and property.minimum_lease_days %}<div><small>Minimum lease</small><b>{{ property.minimum_lease_days }} days</b></div>{% endif %}
+  {% endif %}
+</div>
+
+{% if property.description %}
+<section class="x-block"><h2>About this {% if property.listing_type == 'short_stay' %}stay{% else %}property{% endif %}</h2><div class="x-prose">{{ property.description|linebreaks }}</div></section>
+{% endif %}
+
+{% with amenities=property.amenities.all %}
+{% if amenities %}
+<section class="x-block"><h2>{% if property.listing_type == 'short_stay' %}What this place offers{% else %}Features &amp; amenities{% endif %}</h2>
+  <ul class="x-amen">{% for amenity in amenities %}<li>{{ amenity.name }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endwith %}
+
+{% if property.house_rules %}
+<section class="x-block"><h2>House rules</h2><div class="x-prose">{{ property.house_rules|linebreaks }}</div></section>
+{% endif %}
+
+{% if property.latitude and property.longitude %}
+<section class="x-block"><h2>Location</h2>
+  <div class="x-minimap" data-pin-map="{{ property.price_compact }}" data-lat="{{ property.latitude|stringformat:'s' }}" data-lng="{{ property.longitude|stringformat:'s' }}" role="application" aria-label="Map showing this listing"></div>
+</section>
+{% endif %}

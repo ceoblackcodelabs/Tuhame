@@ -1,18 +1,42 @@
 # apps/properties/views.py
+import logging
+
+import requests
+from django.contrib.auth.decorators import login_required
+from django.db.models import ProtectedError
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, View
+from Tuhame import ratelimit
+from payments import ledger
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
 from django.shortcuts import get_object_or_404, redirect
-from django.db.models import Q, Sum, Count
-from .models import Property, PropertyType, PropertyStatus, Unit, Booking
-from .forms import PropertyForm, UnitForm, BookingForm, ViewingScheduleForm, PropertyImageFormSet
+from django.db.models import Q
+from .models import Property, PropertyType, PropertyStatus, ListingType
+from home.models import ViewingSchedule
+from .forms import PropertyForm, ViewingScheduleForm, PropertyImageFormSet
 from django.utils import timezone
-from datetime import timedelta
 from django.contrib import messages
-from clients.models import Client
 from django.http import JsonResponse
-from payments.models import Payment
-from payments import ledger
+
+logger = logging.getLogger(__name__)
+
+
+class ListerRequiredMixin(LoginRequiredMixin):
+    """Only property accounts (owner / BnB host / manager) may publish listings.
+    A hunter or service provider is sent to their profile to switch first."""
+
+    def dispatch(self, request, *args, **kwargs):
+        user = request.user
+        if user.is_authenticated and not (user.is_staff or user.is_superuser):
+            profile = getattr(user, 'profile', None)
+            if not (profile and profile.can_list_properties()) and not user.owned_properties.exists():
+                messages.info(
+                    request,
+                    'To publish listings, set your account to Property Owner, BnB Host or '
+                    'Property Manager on your profile.',
+                )
+                return redirect('edit_profile')
+        return super().dispatch(request, *args, **kwargs)
 
 
 class PropertyListView(LoginRequiredMixin, ListView):
@@ -29,6 +53,10 @@ class PropertyListView(LoginRequiredMixin, ListView):
             queryset = queryset.filter(owner=self.request.user)
 
         # Filters
+        listing = self.request.GET.get('listing')
+        if listing in ListingType.values:
+            queryset = queryset.filter(listing_type=listing)
+
         property_type = self.request.GET.get('type')
         if property_type:
             queryset = queryset.filter(property_type=property_type)
@@ -74,131 +102,25 @@ class PropertyListView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-
         user = self.request.user
-        is_super = user.is_superuser
-
-        # Financial Statistics
-        today = timezone.now().date()
-        first_day_of_month = today.replace(day=1)
-        last_month = today - timedelta(days=30)
-
-        own_properties = Property.objects.all() if is_super else Property.objects.filter(owner=user)
-        own_payments = Payment.objects.all() if is_super else Payment.objects.filter(invoice__property__owner=user)
-        own_clients = Client.objects.all() if is_super else Client.objects.filter(
-            Q(invoices__property__owner=user) | Q(contracts__property__owner=user) | Q(bookings__property__owner=user)
-        ).distinct()
-
-        # Total revenue (from paid payments)
-        total_revenue = ledger.collected(user)
-
-        # Monthly revenue
-        monthly_revenue = ledger.collected(user, payment_date__year=today.year, payment_date__month=today.month)
-
-        # Previous month revenue for growth calculation
-        prev_month_revenue = ledger.collected(user, payment_date__year=last_month.year, payment_date__month=last_month.month)
-
-        # Calculate growth percentages
-        if prev_month_revenue > 0:
-            revenue_growth = ((monthly_revenue - prev_month_revenue) / prev_month_revenue) * 100
-            monthly_growth = revenue_growth
-        else:
-            revenue_growth = 0
-            monthly_growth = 0
-
-        # Property statistics
-        total_properties = own_properties.filter(is_active=True).count()
-        active_properties_count = own_properties.filter(is_active=True, status='available').count()
-
-        if total_properties > 0:
-            active_percentage = (active_properties_count / total_properties) * 100
-        else:
-            active_percentage = 0
-
-        # Property growth (comparing to last month)
-        last_month_properties = own_properties.filter(
-            created_at__date__gte=last_month,
-            created_at__date__lte=today
-        ).count()
-        property_growth = (last_month_properties / total_properties * 100) if total_properties > 0 else 0
-
-        # Client statistics
-        total_clients = own_clients.filter(is_active=True).count()
-        new_clients_month = own_clients.filter(
-            created_at__date__gte=first_day_of_month
-        ).count()
-
-        client_growth = (new_clients_month / total_clients * 100) if total_clients > 0 else 0
-
-        # Recent transactions
-        recent_transactions = ledger.recent(user, 5)
-
-        total_transactions = ledger.collected(user)
-
-        # Recent properties
-        recent_properties = own_properties.filter(is_active=True).order_by('-created_at')[:5]
-
-        # Revenue percentage change
-        if prev_month_revenue > 0:
-            revenue_percentage = ((monthly_revenue - prev_month_revenue) / prev_month_revenue) * 100
-        else:
-            revenue_percentage = 0
-
-        # ============ CHART DATA ============
-
-        # Line chart: revenue trend, last 7 days
-        line_chart_labels = []
-        line_chart_data = []
-        for i in range(6, -1, -1):
-            date = today - timedelta(days=i)
-            daily_total = ledger.collected(user, payment_date=date)
-            line_chart_labels.append(date.strftime('%m/%d'))
-            line_chart_data.append(float(daily_total))
-
-        # Bar chart: properties by type
-        type_display = dict(PropertyType.choices)
-        property_type_counts = own_properties.filter(is_active=True).values('property_type').annotate(
-            count=Count('id')
-        ).order_by('-count')
-        bar_chart_labels = [type_display.get(p['property_type'], p['property_type']) for p in property_type_counts]
-        bar_chart_data = [p['count'] for p in property_type_counts]
-
-        # Doughnut chart: paid transactions by payment method
-        method_display = {
-            'cash': 'Cash', 'bank_transfer': 'Bank Transfer', 'credit_card': 'Credit Card',
-            'debit_card': 'Debit Card', 'check': 'Check', 'online': 'Online', 'mpesa': 'M-Pesa',
-        }
-        payment_methods = ledger.by_method(user)
-        doughnut_labels = [method_display.get(m['payment_method'], (m['payment_method'] or 'Other').title()) for m in payment_methods]
-        doughnut_data = [float(m['total']) for m in payment_methods]
-
+        own = Property.objects.filter(is_active=True)
+        enquiries = ViewingSchedule.objects.filter(status='pending')
+        if not user.is_superuser:
+            own = own.filter(owner=user)
+            enquiries = enquiries.filter(property__owner=user)
+        query = self.request.GET.copy()
+        query.pop('page', None)
         context.update({
-            'total_revenue': total_revenue,
-            'monthly_revenue': monthly_revenue,
-            'revenue_growth': round(revenue_growth, 1),
-            'monthly_growth': round(monthly_growth, 1),
-            'total_properties': total_properties,
-            'active_properties_count': active_properties_count,
-            'active_percentage': round(active_percentage, 1),
-            'property_growth': round(property_growth, 1),
-            'total_clients': total_clients,
-            'active_clients': total_clients,
-            'new_clients_month': new_clients_month,
-            'client_growth': round(client_growth, 1),
-            'recent_transactions': recent_transactions,
-            'total_transactions': total_transactions,
-            'recent_properties': recent_properties,
-            'revenue_percentage': round(revenue_percentage, 1),
+            'total_count': own.count(),
+            'available_count': own.filter(status='available').count(),
+            'short_stay_count': own.filter(listing_type=ListingType.SHORT_STAY).count(),
+            'pending_enquiries': enquiries.count(),
+            'total_revenue': ledger.collected(user),
+            'listing_types': ListingType.choices,
             'property_types': PropertyType.choices,
             'statuses': PropertyStatus.choices,
-            'line_chart_labels': line_chart_labels,
-            'line_chart_data': line_chart_data,
-            'bar_chart_labels': bar_chart_labels,
-            'bar_chart_data': bar_chart_data,
-            'doughnut_labels': doughnut_labels,
-            'doughnut_data': doughnut_data,
+            'querystring': query.urlencode(),
         })
-
         return context
 
 
@@ -215,13 +137,12 @@ class PropertyDetailView(LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['units'] = self.object.units.filter(is_available=True)
         context['images'] = self.object.images.all()
         context['amenities'] = self.object.amenities.all()
         return context
 
 
-class PropertyCreateView(LoginRequiredMixin, CreateView):
+class PropertyCreateView(ListerRequiredMixin, CreateView):
     model = Property
     form_class = PropertyForm
     template_name = 'properties/property_form.html'
@@ -232,10 +153,22 @@ class PropertyCreateView(LoginRequiredMixin, CreateView):
         kwargs['user'] = self.request.user
         return kwargs
 
+    def get_initial(self):
+        initial = super().get_initial()
+        profile = getattr(self.request.user, 'profile', None)
+        wanted = self.request.GET.get('listing')
+        if wanted in ListingType.values:
+            initial['listing_type'] = wanted
+        elif profile and profile.is_bnb_host():
+            initial.update(listing_type=ListingType.SHORT_STAY, property_type=PropertyType.APARTMENT)
+        if initial.get('listing_type') == ListingType.SHORT_STAY:
+            initial.update(price_period='night', minimum_lease_days=1)
+        return initial
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = 'Add New Property'
-        context['submit_text'] = 'Add Property'
+        context['title'] = 'Add a listing'
+        context['submit_text'] = 'Publish listing'
         if 'image_formset' not in context:
             if self.request.POST:
                 context['image_formset'] = PropertyImageFormSet(self.request.POST, self.request.FILES, prefix='images')
@@ -253,7 +186,7 @@ class PropertyCreateView(LoginRequiredMixin, CreateView):
         self.object = form.save()
         image_formset.instance = self.object
         image_formset.save()
-        messages.success(self.request, 'Property added successfully!')
+        messages.success(self.request, 'Your listing is live.')
         return redirect(self.get_success_url())
 
 
@@ -274,8 +207,8 @@ class PropertyUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = 'Edit Property'
-        context['submit_text'] = 'Update Property'
+        context['title'] = 'Edit listing'
+        context['submit_text'] = 'Save changes'
         if 'image_formset' not in context:
             if self.request.POST:
                 context['image_formset'] = PropertyImageFormSet(self.request.POST, self.request.FILES, instance=self.object, prefix='images')
@@ -295,70 +228,58 @@ class PropertyUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         messages.success(self.request, 'Property updated successfully!')
         return redirect(self.get_success_url())
 
+def _nominatim(request, endpoint, params):
+    """Signed-in, throttled proxy to OpenStreetMap's geocoder. Returns
+    (data, None) or (None, error response)."""
+    count, wait = ratelimit.hit(f'geocode:u{request.user.pk}', 300)
+    if count > 60:
+        return None, JsonResponse({'error': 'Too many searches. Try again shortly.'}, status=429)
+    try:
+        response = requests.get(
+            f'https://nominatim.openstreetmap.org/{endpoint}',
+            params={**params, 'format': 'json'},
+            headers={'User-Agent': '2Hame Property App'},
+            timeout=5,
+        )
+        return response.json(), None
+    except (requests.RequestException, ValueError):
+        logger.warning('Geocoding failed', exc_info=True)
+        return None, JsonResponse({'error': 'Address lookup is unavailable right now.'}, status=502)
+
+
+@login_required
 def geocode_address(request):
-    """Geocode address to get latitude and longitude"""
-    address = request.GET.get('address', '')
+    """Geocode an address (Kenya only) to latitude and longitude."""
+    address = request.GET.get('address', '').strip()[:200]
     if not address:
         return JsonResponse({'error': 'Address is required'}, status=400)
-
-    # Use Nominatim (OpenStreetMap) geocoding API, restricted to Kenya -
-    # every property on this platform is in Kenya, so an address search
-    # shouldn't be able to jump to a same-named place in another country.
-    import requests
-    from urllib.parse import quote
-
-    url = (
-        f"https://nominatim.openstreetmap.org/search?q={quote(address)}"
-        f"&format=json&limit=1&countrycodes=ke"
-    )
-    headers = {
-        'User-Agent': '2Hame Property App'
-    }
-
-    try:
-        response = requests.get(url, headers=headers, timeout=5)
-        data = response.json()
-
-        if data:
-            return JsonResponse({
-                'lat': data[0]['lat'],
-                'lon': data[0]['lon'],
-                'display_name': data[0]['display_name']
-            })
-        else:
-            return JsonResponse({'error': 'Location not found'}, status=404)
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+    data, error = _nominatim(request, 'search', {'q': address, 'limit': 1, 'countrycodes': 'ke'})
+    if error:
+        return error
+    if not data:
+        return JsonResponse({'error': 'Location not found'}, status=404)
+    return JsonResponse({'lat': data[0]['lat'], 'lon': data[0]['lon'], 'display_name': data[0]['display_name']})
 
 
+@login_required
 def reverse_geocode(request):
-    """Reverse geocode to get address from latitude/longitude"""
-    lat = request.GET.get('lat')
-    lon = request.GET.get('lon')
-
-    if not lat or not lon:
-        return JsonResponse({'error': 'Latitude and longitude are required'}, status=400)
-
-    import requests
-
-    url = f"https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}&format=json"
-    headers = {
-        'User-Agent': '2Hame Property App'
-    }
-
+    """Latitude/longitude to a readable address."""
     try:
-        response = requests.get(url, headers=headers, timeout=5)
-        data = response.json()
-
-        if data and 'display_name' in data:
-            return JsonResponse({
-                'display_name': data['display_name'],
-                'address': data.get('display_name', '')
-            })
-        else:
-            return JsonResponse({'error': 'Address not found'}, status=404)
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        lat, lon = float(request.GET.get('lat', '')), float(request.GET.get('lon', ''))
+    except ValueError:
+        return JsonResponse({'error': 'Latitude and longitude are required'}, status=400)
+    data, error = _nominatim(request, 'reverse', {'lat': lat, 'lon': lon})
+    if error:
+        return error
+    if not data or 'display_name' not in data:
+        return JsonResponse({'error': 'Address not found'}, status=404)
+    parts = data.get('address', {})
+    return JsonResponse({
+        'display_name': data['display_name'],
+        'address': data['display_name'],
+        'city': parts.get('city') or parts.get('town') or parts.get('village') or '',
+        'county': (parts.get('county') or parts.get('state') or '').replace(' County', ''),
+    })
 
 
 class PropertyDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
@@ -370,71 +291,16 @@ class PropertyDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         property = self.get_object()
         return self.request.user == property.owner or self.request.user.is_superuser
 
-
-class UnitCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
-    model = Unit
-    form_class = UnitForm
-    template_name = 'properties/unit_form.html'
-
-    def test_func(self):
-        property_obj = get_object_or_404(Property, pk=self.kwargs.get('property_pk'))
-        return self.request.user.is_superuser or property_obj.owner == self.request.user
-
     def form_valid(self, form):
-        property_pk = self.kwargs.get('property_pk')
-        form.instance.property_id = property_pk
-        return super().form_valid(form)
-
-    def get_success_url(self):
-        return reverse_lazy('property_detail', kwargs={'pk': self.kwargs['property_pk']})
-
-
-class BookingListView(LoginRequiredMixin, ListView):
-    model = Booking
-    template_name = 'properties/booking_list.html'
-    context_object_name = 'bookings'
-    paginate_by = 20
-
-    def get_queryset(self):
-        queryset = Booking.objects.select_related('property', 'client', 'unit').order_by('-created_at')
-        user = self.request.user
-        if user.is_superuser:
-            return queryset
-        if user.is_staff:
-            # Landlord/property manager: only bookings on properties they own
-            return queryset.filter(property__owner=user)
-        # Regular tenant: only their own bookings
-        return queryset.filter(client__user=user)
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            # Contracts / invoices point at it: hide it instead of losing records.
+            Property.objects.filter(pk=self.object.pk).update(is_active=False)
+            messages.info(self.request, 'This listing has contracts on record, so it was archived and hidden.')
+            return redirect(self.get_success_url())
 
 
-class BookingCreateView(LoginRequiredMixin, CreateView):
-    model = Booking
-    form_class = BookingForm
-    template_name = 'properties/booking_form.html'
-
-    def form_valid(self, form):
-        client_profile = getattr(self.request.user, 'client_profile', None)
-        if client_profile is None:
-            messages.error(
-                self.request,
-                'Your account needs a client profile before you can make a booking. '
-                'Please contact support.'
-            )
-            return redirect('booking_list')
-        form.instance.client = client_profile
-        form.instance.total_price = self.calculate_total_price(form.cleaned_data)
-        return super().form_valid(form)
-
-    def calculate_total_price(self, cleaned_data):
-        # Logic to calculate total based on dates and property rates
-        property = cleaned_data['property']
-        nights = (cleaned_data['check_out_date'] - cleaned_data['check_in_date']).days
-        return property.price * nights
-
-    def get_success_url(self):
-        return reverse_lazy('booking_list')
-
-from home.models import ViewingSchedule
 class ReviewListView(LoginRequiredMixin, ListView):
     """View for listing viewing schedules"""
     model = ViewingSchedule
@@ -597,7 +463,7 @@ class ViewingUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 class ConfirmViewingView(LoginRequiredMixin, View):
     """View to confirm a viewing"""
 
-    def get(self, request, pk):
+    def post(self, request, pk):
         viewing = get_object_or_404(ViewingSchedule, pk=pk)
         if not request.user.is_superuser and viewing.property.owner != request.user:
             messages.error(request, "You don't have permission to manage this viewing.")
@@ -613,7 +479,7 @@ class ConfirmViewingView(LoginRequiredMixin, View):
 class CancelViewingView(LoginRequiredMixin, View):
     """View to cancel a viewing"""
 
-    def get(self, request, pk):
+    def post(self, request, pk):
         viewing = get_object_or_404(ViewingSchedule, pk=pk)
         if not request.user.is_superuser and viewing.property.owner != request.user:
             messages.error(request, "You don't have permission to manage this viewing.")
@@ -629,7 +495,7 @@ class CancelViewingView(LoginRequiredMixin, View):
 class CompleteViewingView(LoginRequiredMixin, View):
     """View to mark a viewing as completed"""
 
-    def get(self, request, pk):
+    def post(self, request, pk):
         viewing = get_object_or_404(ViewingSchedule, pk=pk)
         if not request.user.is_superuser and viewing.property.owner != request.user:
             messages.error(request, "You don't have permission to manage this viewing.")

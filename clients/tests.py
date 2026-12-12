@@ -550,11 +550,6 @@ class ServiceBookingFlowTests(TestCase):
         for f in ('provider_lat', 'provider_lng', 'provider_location_label', 'service_category'):
             self.assertIn(f, form.fields)
 
-    def test_header_is_transparent_over_hero_on_landing(self):
-        html = self.client.get(reverse('home:home')).content.decode()
-        self.assertIn('class="navbar transparent over-hero"', html)
-        self.assertNotIn('over-hero', self.client.get(reverse('home:properties')).content.decode().split('<nav class="navbar')[1][:60])
-
 
 @override_settings(STORAGES=TEST_STORAGES, ALLOWED_HOSTS=['*'], SECURE_SSL_REDIRECT=False, FORMGUARD_ENABLED=False, RATELIMIT_ENABLED=False,
                    SITE_URL='https://example.test', SITE_NAME='BrandX')
@@ -643,13 +638,14 @@ class OwnerPublicProfileTests(TestCase):
         r = self.client.get(self.url)
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
-        self.assertIn('cdn.tailwindcss.com', html)           # the new Tailwind design, not the old stylesheet
+        self.assertIn('assets/css/hame.css', html)
+        self.assertNotIn('cdn.tailwindcss.com', html)
         self.assertNotIn('public-profile.css', html)
-        for needle in ('Acme Homes', 'Homes chosen with care', 'Garden Villa', 'City Studio', 'Our Story',
-                       'Got questions?', 'Testimonials', 'wa.me/254712345678'):
+        for needle in ('Acme Homes', 'Homes chosen with care', 'Garden Villa', 'City Studio', 'Our listings',
+                       'No reviews yet', 'wa.me/254712345678'):
             self.assertIn(needle, html)
         self.assertIn('rel="canonical" href="https://example.test/owners/landlord/"', html)
-        self.assertIn('Example', html)                       # clearly-labelled sample reviews while none exist
+        self.assertNotIn('<blockquote', html)                # no made-up reviews
         self.assertEqual(html.count('<h1'), 1)
 
     def test_filters_search_and_pagination_still_work(self):
@@ -658,7 +654,7 @@ class OwnerPublicProfileTests(TestCase):
         self.assertEqual(titles('?city=Mombasa'), {'City Studio'})
         self.assertEqual(titles('?price_max=10000'), {'City Studio'})
         self.assertEqual(titles(''), {'Garden Villa', 'City Studio'})
-        self.assertContains(self.client.get(self.url + '?search=nomatch'), 'No properties match')
+        self.assertContains(self.client.get(self.url + '?search=nomatch'), 'Nothing matches')
 
     def test_contact_form_posts_to_the_owner(self):
         from home.models import ContactMessage

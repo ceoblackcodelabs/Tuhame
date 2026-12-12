@@ -1,0 +1,32 @@
+{% load icons humanize %}
+<div class="x-dhead">
+  <div>
+    <div class="x-badges" style="position:static;margin-bottom:10px">
+      <span class="x-badge x-badge-{{ property.listing_type }}">{% if property.listing_type == 'short_stay' %}Short stay{% elif property.listing_type == 'sale' %}For sale{% else %}For rent{% endif %}</span>
+      <span class="x-badge x-badge-muted">{{ property.get_status_display }}</span>
+    </div>
+    <h1>{{ property.title }}</h1>
+    <p class="x-loc">{% icon "map-pin" size=15 %} {{ property.address }}{% if property.address and property.place %}, {% endif %}{{ property.place }}</p>
+  </div>
+  <div style="display:flex;gap:14px;align-items:center">
+    <div class="x-dprice">KES {{ property.price|floatformat:"0"|intcomma }} <small>{{ property.price_suffix }}</small></div>
+    <button type="button" class="x-save" data-save="{{ property.pk }}" aria-pressed="false" aria-label="Save this listing" style="position:static;border:1px solid var(--x-line)">{% icon "heart-outline" size=18 %}</button>
+  </div>
+</div>
+
+{% if all_property_images %}
+<div class="x-gallery">
+  {% for img in all_property_images %}
+    <button type="button" data-lb="{{ forloop.counter0 }}" aria-label="Open photo {{ forloop.counter }}"><img src="{{ img.url }}" alt="{{ img.caption }}" {% if not forloop.first %}loading="lazy"{% endif %}></button>
+  {% endfor %}
+  {% if all_property_images|length > 1 %}<button type="button" class="x-btn x-all" data-lb="0" style="display:inline-flex;position:absolute">All {{ all_property_images|length }} photos</button>{% endif %}
+</div>
+<div class="x-lightbox" role="dialog" aria-label="Photos">
+  <button type="button" class="x-x" aria-label="Close">&times;</button>
+  <button type="button" class="x-prev" aria-label="Previous photo">&lsaquo;</button>
+  <img src="data:," alt="">
+  <button type="button" class="x-next" aria-label="Next photo">&rsaquo;</button>
+  <span></span>
+</div>
+{{ all_property_images|json_script:"gallery-data" }}
+{% endif %}

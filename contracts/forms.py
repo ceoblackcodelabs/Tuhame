@@ -115,6 +115,7 @@ class ContractForm(forms.ModelForm):
         self.fields['property'].queryset = properties
         self.fields['unit'].queryset = units
         self.fields['client'].queryset = clients
+        self.fields['owner'].queryset = clients
 
     def clean(self):
         cleaned_data = super().clean()

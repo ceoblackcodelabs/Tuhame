@@ -1,3 +1,4 @@
+import logging
 # apps/home/utils.py
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
@@ -9,6 +10,8 @@ from properties.models import Property
 import json
 from math import radians, sin, cos, sqrt, atan2
 
+
+logger = logging.getLogger(__name__)
 
 def haversine_km(lat1, lng1, lat2, lng2):
     """Great-circle distance between two lat/lng points, in kilometers"""
@@ -144,10 +147,11 @@ def toggle_save_property(request):
             'success': False,
             'error': 'Invalid JSON data'
         }, status=400)
-    except Exception as e:
+    except Exception:
+        logger.exception('Saved-property request failed')
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'Something went wrong. Please try again.'
         }, status=500)
 
 @login_required
@@ -205,8 +209,9 @@ def check_saved_status(request):
             'saved': is_saved,
             'property_id': property_id
         })
-    except Exception as e:
+    except Exception:
+        logger.exception('Saved-property request failed')
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': 'Something went wrong. Please try again.'
         }, status=500)
