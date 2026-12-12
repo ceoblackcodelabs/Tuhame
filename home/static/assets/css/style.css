@@ -41,7 +41,7 @@
   --transition-fast: all 0.15s ease;
   --font-display: 'Plus Jakarta Sans', sans-serif;
   --font-body: 'Inter', sans-serif;
-  --nav-height: 84px;
+  --nav-height: 56px;
 }
 
 /* Two logo variants: the white one sits on the green bar, the regular one on light heroes. */
@@ -67,7 +67,7 @@ body {
 
 .nav-logo-img {
   width: auto;
-  height: 74px;
+  height: 46px;
   max-width: 250px;
   border-radius: 8px;
   object-fit: contain;
@@ -3129,14 +3129,14 @@ input[type="range"] {
 }
 
 @media (max-width: 860px) {
-  :root { --nav-height: 72px; }
+  :root { --nav-height: 54px; }
 
   .move-score-section-grid { grid-template-columns: 1fr !important; gap: 2rem !important; }
 
   .nav-menu, .nav-actions { display: none; }
   .hamburger { display: flex; }
 
-  .nav-logo-img { height: 62px; max-width: 210px; }
+  .nav-logo-img { height: 44px; max-width: 160px; }
 
   .hero {
     height: auto;
@@ -3365,13 +3365,13 @@ input[type="range"] {
 }
 
 @media (max-width: 480px) {
-  :root { --nav-height: 66px; }
+  :root { --nav-height: 52px; }
   html { font-size: 15px; }
 
   .container { padding: 0 1rem; }
   .nav-container { padding: 0 1rem; }
 
-  .nav-logo-img { height: 54px; max-width: 190px; }
+  .nav-logo-img { height: 42px; max-width: 150px; }
 
   .section { padding: 3rem 0; }
   .section-subtitle { margin-bottom: 2rem; font-size: 1rem; }
@@ -4955,3 +4955,10 @@ i.ph-due { background: #ef4444; }
 .blog-article-breadcrumb a { color: var(--jungle); }
 .blog-article-eyebrow { background: rgba(217,162,27,0.18); color: var(--gold-text); }
 .profile-verified { color: var(--gold-text) !important; }
+
+/* Keep every menu item on one line in the slim header. */
+.nav-link { white-space: nowrap; }
+@media (min-width: 861px) and (max-width: 1100px) {
+  .nav-container { padding: 0 0.75rem; }
+  .nav-container .nav-link { padding: 0.4rem 0.45rem; font-size: 0.83rem; }
+}
