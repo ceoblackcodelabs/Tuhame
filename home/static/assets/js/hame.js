@@ -125,6 +125,11 @@
       '</small><strong>' + esc(p.price) + '</strong> · <a href="' + esc(p.url) + '">View →</a></div></div>', { closeButton: false, offset: [0, -12], className: 'x-popup' });
 
   // one listing on its own map
+  // Open the map on Kenya: one listing with a stray coordinate shouldn't zoom it out to the world.
+  const framing = points => {
+    const local = points.filter(p => p.lat > -5 && p.lat < 5.5 && p.lng > 33.5 && p.lng < 42);
+    return L.latLngBounds((local.length ? local : points).map(p => [p.lat, p.lng]));
+  };
   $$('[data-pin-map]').forEach(el => {
     const at = [parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)];
     if (at.some(Number.isNaN)) return;
@@ -153,7 +158,7 @@
         setTimeout(() => card.classList.remove('hl'), 2200);
       });
     });
-    const fit = () => { map.invalidateSize(); if (data.length) map.fitBounds(group.getBounds().pad(.15), { maxZoom: 15 }); };
+    const fit = () => { map.invalidateSize(); if (data.length) map.fitBounds(framing(data).pad(.15), { maxZoom: 15 }); };
     fit();
     addEventListener('load', fit);
     if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(explorer);
@@ -211,7 +216,7 @@
       name, items,
       at: [items.reduce((s, p) => s + p.lat, 0) / items.length, items.reduce((s, p) => s + p.lng, 0) / items.length]
     })).sort((a, b) => b.items.length - a.items.length);
-    const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
+    const bounds = framing(points);
     const pins = L.layerGroup(points.map(pin));
     const bar = $('#map-areas'), cards = $('#map-cards'), more = $('#map-more'), base = more.getAttribute('href');
     const show = area => {

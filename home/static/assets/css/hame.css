@@ -257,7 +257,7 @@ body.x-explorer .x-footer{display:none}
 .x-gallery button:nth-child(n+6){display:none}
 .x-gallery img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
 .x-gallery button:hover img{transform:scale(1.04)}
-.x-gallery .x-all{position:absolute;right:14px;bottom:14px;background:#fff;color:var(--navy);cursor:pointer;min-height:38px}
+.x-gallery .x-all{position:absolute;right:14px;bottom:14px;background:#fff;color:var(--navy);cursor:pointer;min-height:38px;box-shadow:0 2px 12px rgba(0,0,0,.3)}
 @media (max-width:760px){.x-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:270px}.x-gallery button{flex:0 0 88%;scroll-snap-align:start;display:block!important}.x-gallery button:only-child{flex-basis:100%}.x-gallery .x-all{position:sticky;align-self:flex-end;flex:none;margin:0 10px 10px 0}}
 .x-cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:44px;margin-top:34px;align-items:start}
 .x-aside{position:sticky;top:calc(var(--nav-height) + 16px);display:grid;gap:18px}

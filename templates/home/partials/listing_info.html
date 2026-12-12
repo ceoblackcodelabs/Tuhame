@@ -13,7 +13,7 @@
   {% else %}
     {% if property.year_built %}<div><small>Built</small><b>{{ property.year_built }}</b></div>{% endif %}
     {% if property.floor_number %}<div><small>Floor</small><b>{{ property.floor_number }}{% if property.total_floors %} of {{ property.total_floors }}{% endif %}</b></div>{% endif %}
-    {% if property.listing_type == 'rent' and property.minimum_lease_days %}<div><small>Minimum lease</small><b>{{ property.minimum_lease_days }} days</b></div>{% endif %}
+    {% if property.listing_type == 'rent' and property.minimum_lease_days %}<div><small>Minimum lease</small><b>{{ property.minimum_lease_days }} day{{ property.minimum_lease_days|pluralize }}</b></div>{% endif %}
   {% endif %}
 </div>
 

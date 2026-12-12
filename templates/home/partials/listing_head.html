@@ -6,7 +6,7 @@
       <span class="x-badge x-badge-muted">{{ property.get_status_display }}</span>
     </div>
     <h1>{{ property.title }}</h1>
-    <p class="x-loc">{% icon "map-pin" size=15 %} {{ property.address }}{% if property.address and property.place %}, {% endif %}{{ property.place }}</p>
+    <p class="x-loc">{% icon "map-pin" size=15 %} {% if property.address and property.address != property.city %}{{ property.address }}{% if property.place %}, {% endif %}{% endif %}{{ property.place }}</p>
   </div>
   <div style="display:flex;gap:14px;align-items:center">
     <div class="x-dprice">KES {{ property.price|floatformat:"0"|intcomma }} <small>{{ property.price_suffix }}</small></div>
