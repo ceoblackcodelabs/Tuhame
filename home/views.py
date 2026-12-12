@@ -1,3 +1,4 @@
+from collections import Counter
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.views.generic import TemplateView, ListView, DetailView, View
@@ -1048,6 +1049,13 @@ def _providers():
     )
 
 
+TRADE_ICONS = {
+    'plumber': '🚿', 'electrician': '⚡', 'cleaner': '🧹', 'painter': '🎨', 'carpenter': '🪚',
+    'handyman': '🔧', 'gardener': '🌱', 'pest_control': '🐛', 'security': '🛡️', 'appliance_repair': '🔌',
+    'other': '🧰',
+}
+
+
 class ServicesDirectoryView(TemplateView):
     """Public directory of service providers (plumbers, electricians, ...).
     No login needed to browse; contact details are the provider's own
@@ -1062,6 +1070,7 @@ class ServicesDirectoryView(TemplateView):
         valid = dict(ServiceCategory.choices)
 
         providers = _providers()
+        counts = Counter(row.service_category for row in providers)
         if category in valid:
             providers = providers.filter(service_category=category)
         else:
@@ -1077,6 +1086,9 @@ class ServicesDirectoryView(TemplateView):
                 '-is_verified_provider', models.F('avg_rating').desc(nulls_last=True),
                 '-provider_years_experience', 'full_name'),
             'categories': ServiceCategory.choices,
+            'trades': [{'value': value, 'label': label, 'icon': TRADE_ICONS.get(value, '🧰'), 'count': counts[value]}
+                       for value, label in ServiceCategory.choices],
+            'total_providers': sum(counts.values()),
             'selected_category': category,
             'selected_category_label': valid.get(category, ''),
             'query': query,
