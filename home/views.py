@@ -158,6 +158,8 @@ class PropertiesDetailView(DetailView):
                 'caption': property_obj.title,
             })
         for image in property_obj.images.all():
+            if not image.image or not image.image.storage.exists(image.image.name):
+                continue  # record left behind without its file
             all_images.append({
                 'url': image.image.url,
                 'caption': image.caption or property_obj.title,
@@ -726,6 +728,8 @@ class PublicProfilePropertyDetailView(DetailView):
         if prop.main_image:
             all_images.append({'url': prop.main_image.url, 'caption': prop.title})
         for img in prop.images.all():
+            if not img.image or not img.image.storage.exists(img.image.name):
+                continue
             all_images.append({'url': img.image.url, 'caption': img.caption or prop.title})
 
         context.update(lister_context(self.request, prop.owner.profile))
