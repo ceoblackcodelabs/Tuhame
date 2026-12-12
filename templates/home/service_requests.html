@@ -6,14 +6,21 @@
 {% block robots %}noindex, nofollow{% endblock robots %}
 
 {% block content %}
-<section class="section" style="background:var(--light-bg);padding-top:6.5rem;">
-  <div class="container" style="max-width:900px;">
-    <h1 style="margin:0 0 1.5rem;font-size:1.8rem;">My service requests</h1>
+<header class="page-hero req-hero">
+  <h1>My service requests</h1>
+  <p>Track the jobs you have booked{% if is_provider or received %} and the ones customers have sent you{% endif %}.</p>
+  <div class="req-hero-actions">
+    <a class="req-btn req-btn-solid" href="{% url 'home:services' %}">Book a service</a>
+    <a class="req-btn" href="{% url 'home:services_map' %}">Find one near me</a>
+  </div>
+</header>
 
-    {% if is_provider or received %}
-    <h2 class="req-h">Jobs requested from you</h2>
+<section class="req-page">
+  {% if is_provider or received %}
+  <div class="req-block">
+    <h2 class="req-h">Jobs requested from you <span>{{ received|length }}</span></h2>
     {% for job in received %}
-      <article class="svc-card req">
+      <article class="svc-card req req-edge-{{ job.status }}">
         <div class="req-top"><b>{{ job.requester.get_full_name|default:job.requester.username }}</b>
           <span class="req-status req-{{ job.status }}">{{ job.get_status_display }}</span></div>
         <p class="svc-bio">{{ job.description }}</p>
@@ -24,26 +31,37 @@
           <form method="post" class="req-actions">{% csrf_token %}
             <input type="text" name="note" maxlength="300" placeholder="Optional message to the customer (price, time...)">
             <button formaction="{% url 'home:service_request_action' job.pk 'accept' %}" class="svc-btn svc-btn-solid">Accept</button>
-            <button formaction="{% url 'home:service_request_action' job.pk 'decline' %}" class="svc-btn svc-btn-ghost" style="border-color:#ef4444;color:#ef4444;">Decline</button>
+            <button formaction="{% url 'home:service_request_action' job.pk 'decline' %}" class="svc-btn svc-btn-ghost req-danger">Decline</button>
           </form>
         {% elif job.status == 'accepted' %}
           <form method="post" action="{% url 'home:service_request_action' job.pk 'complete' %}" class="req-actions">{% csrf_token %}
             <button class="svc-btn svc-btn-solid">Mark completed</button></form>
         {% endif %}
       </article>
-    {% empty %}<p class="svc-bio">No requests yet. Share <a href="{% url 'home:services' %}">your public page</a> to get booked.</p>{% endfor %}
-    {% endif %}
+    {% empty %}
+      <div class="req-empty">
+        <span class="req-empty-ico">{% icon "hourglass" %}</span>
+        <h3>No requests yet</h3>
+        <p>Keep your profile and photo up to date so customers choose you.</p>
+        <a class="req-btn req-btn-solid" href="{% url 'home:provider_detail' request.user.username %}">View my public page</a>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
-    <h2 class="req-h">Jobs I requested</h2>
+  <div class="req-block">
+    <h2 class="req-h">Jobs I requested <span>{{ sent|length }}</span></h2>
     {% for job in sent %}
-      <article class="svc-card req">
-        <div class="req-top"><b><a href="{% url 'home:provider_detail' job.provider.username %}" style="color:inherit;">{{ job.provider.get_full_name|default:job.provider.username }}</a></b>
+      <article class="svc-card req req-edge-{{ job.status }}">
+        <div class="req-top"><b><a href="{% url 'home:provider_detail' job.provider.username %}">{{ job.provider.get_full_name|default:job.provider.username }}</a></b>
           <span class="req-status req-{{ job.status }}">{{ job.get_status_display }}</span></div>
         <p class="svc-bio">{{ job.description }}</p>
-        {% if job.provider_note %}<p class="svc-bio"><b>Provider:</b> {{ job.provider_note }}</p>{% endif %}
+        <ul class="svc-meta"><li>{{ job.address }}</li>
+          <li>{% if job.preferred_date %}{{ job.preferred_date|date:"D, M d" }}{% else %}Any date{% endif %} &middot; {{ job.get_preferred_time_display }}</li></ul>
+        {% if job.provider_note %}<p class="svc-bio req-note"><b>Provider:</b> {{ job.provider_note }}</p>{% endif %}
         {% if job.status == 'pending' or job.status == 'accepted' %}
           <form method="post" action="{% url 'home:service_request_action' job.pk 'cancel' %}" class="req-actions">{% csrf_token %}
-            <button class="svc-btn svc-btn-ghost" style="border-color:var(--gray-300);color:inherit;background:none;">Cancel request</button></form>
+            <button class="svc-btn svc-btn-ghost req-quiet">Cancel request</button></form>
         {% endif %}
         {% if job.can_review %}
           <form method="post" action="{% url 'home:service_review' job.pk %}" class="req-actions">{% csrf_token %}
@@ -55,7 +73,26 @@
           </form>
         {% endif %}
       </article>
-    {% empty %}<p class="svc-bio">You haven't booked anyone yet. <a href="{% url 'home:services' %}">Browse services</a>.</p>{% endfor %}
+    {% empty %}
+      <div class="req-empty">
+        <span class="req-empty-ico">{% icon "search-detail" %}</span>
+        <h3>You haven't booked anyone yet</h3>
+        <p>Pick a trade to see who can help.</p>
+        <nav class="req-chips" aria-label="Popular services">
+          <a href="{% url 'home:services' %}?category=plumber">Plumbers</a>
+          <a href="{% url 'home:services' %}?category=electrician">Electricians</a>
+          <a href="{% url 'home:services' %}?category=cleaner">Cleaners</a>
+          <a href="{% url 'home:services' %}?category=painter">Painters</a>
+          <a href="{% url 'home:services' %}?category=carpenter">Carpenters</a>
+          <a href="{% url 'home:services' %}?category=handyman">Handymen</a>
+        </nav>
+        <ol class="req-steps">
+          <li><b>1</b>Pick a provider</li>
+          <li><b>2</b>Send your request</li>
+          <li><b>3</b>Rate the work</li>
+        </ol>
+      </div>
+    {% endfor %}
   </div>
 </section>
 {% endblock content %}

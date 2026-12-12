@@ -4962,3 +4962,43 @@ i.ph-due { background: #ef4444; }
   .nav-container { padding: 0 0.75rem; }
   .nav-container .nav-link { padding: 0.4rem 0.45rem; font-size: 0.83rem; }
 }
+
+/* Side-by-side logo in the header and footer. */
+.nav-logo .nav-logo-img, .mobile-menu .nav-logo-img { border-radius: 0; }
+.nav-logo .nav-logo-img { height: 38px; max-width: 170px; }
+.footer-logo-img { height: 44px; max-width: 190px; border-radius: 0; }
+
+/* Short pages: the footer rests at the bottom of the screen. */
+body { min-height: 100vh; }
+.footer { position: sticky; top: 100vh; }
+.footer-bottom strong a, .footer-bottom p a { color: var(--gold); }
+
+/* My service requests */
+.req-hero h1 { margin-bottom: .5rem; }
+.req-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1.25rem; }
+.req-btn { display: inline-block; padding: .65rem 1.35rem; border-radius: 999px; border: 1px solid #cfe0d5; background: #fff; color: var(--jungle-deep); font-weight: 700; font-size: .9rem; }
+.req-btn:hover { border-color: var(--jungle); color: var(--jungle-deep); }
+.req-btn-solid, .req-btn-solid:hover { background: var(--jungle); border-color: var(--jungle); color: #fff; }
+.req-page { max-width: 900px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+.req-block + .req-block { margin-top: 2rem; }
+.req-page .req-h { display: flex; align-items: center; gap: .6rem; margin-top: 0; }
+.req-h span { min-width: 1.7rem; padding: .1rem .5rem; border-radius: 99px; background: rgba(217,162,27,.18); color: var(--gold-text); font-size: .8rem; text-align: center; }
+.req-page .svc-card.req { border-left: 4px solid #cfe0d5; box-shadow: 0 14px 30px -24px rgba(10,33,23,.45); }
+.req-page .req-edge-pending { border-left-color: var(--gold) !important; }
+.req-page .req-edge-accepted, .req-page .req-edge-completed { border-left-color: var(--jungle) !important; }
+.req-page .req-edge-declined, .req-page .req-edge-cancelled { border-left-color: #dc2626 !important; }
+.req-top a { color: inherit; }
+.req-note { padding: .6rem .8rem; border-radius: 10px; background: #f4f9f5; }
+.req-actions select, .req-actions input[type=text] { padding: .55rem .8rem; border: 1px solid #cfe0d5; border-radius: 10px; background: #fff; }
+.req-page .svc-btn.req-danger { border-color: #dc2626; color: #dc2626; background: #fff; }
+.req-page .svc-btn.req-quiet { border-color: #cfe0d5; color: var(--gray-700); background: #fff; }
+.req-empty { text-align: center; padding: 2.5rem 1.25rem; border: 1px dashed #cfe0d5; border-radius: 20px; background: #fff; }
+.req-empty-ico { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: rgba(217,162,27,.16); color: var(--gold-text); font-size: 1.6rem; }
+.req-empty h3 { margin: .9rem 0 .3rem; font-size: 1.15rem; }
+.req-empty p { color: var(--gray-600); margin-bottom: 1.1rem; }
+.req-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.req-chips a { padding: .45rem 1rem; border: 1px solid #cfe0d5; border-radius: 999px; font-size: .88rem; font-weight: 600; color: var(--jungle); transition: background .2s, color .2s; }
+.req-chips a:hover { background: var(--jungle); border-color: var(--jungle); color: #fff; }
+.req-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.75rem; margin: 1.6rem 0 0; padding: 1.25rem 0 0; border-top: 1px solid #e6eae8; font-size: .88rem; color: var(--gray-600); }
+.req-steps li { display: flex; align-items: center; gap: .5rem; }
+.req-steps b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--jungle-deep); font-size: .75rem; }
