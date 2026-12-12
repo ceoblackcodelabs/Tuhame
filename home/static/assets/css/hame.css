@@ -110,7 +110,8 @@
 .x-card-actions .x-btn{padding:0 8px;font-size:.74rem;text-transform:uppercase;white-space:nowrap}
 
 /* search explorer: cards left, map right */
-body.x-explorer{overflow:hidden}
+body.x-explorer{overflow:hidden;--nav-height:56px}
+body.x-explorer .nav-logo-img{height:46px}
 body.x-explorer .x-footer{display:none}
 .x-ex{display:grid;grid-template-columns:minmax(420px,54%) 1fr;grid-template-rows:minmax(0,1fr);height:calc(100dvh - var(--nav-height));margin-top:var(--nav-height);overflow:hidden;color:var(--x-ink)}
 .x-ex-list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--x-soft);border-right:1px solid var(--x-line)}
