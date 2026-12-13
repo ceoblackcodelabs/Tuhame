@@ -1,0 +1,48 @@
+{% load icons phone_filters %}
+{% url 'home:owner_portfolio' owner_profile.user.username as profile_url %}
+<footer class="o-footer">
+  <div class="o-wrap">
+    <div class="o-cta">
+      <div>
+        <span>{% if is_bnb %}Planning a stay?{% else %}Speak to us{% endif %}</span>
+        <h2>{% if is_bnb %}Find your next stay with {{ brand_name }}{% else %}Find your next home with {{ brand_name }}{% endif %}</h2>
+      </div>
+      <div class="o-btns">
+        <a class="o-btn o-btn-gold" href="{{ profile_url }}#listings">Browse {% if is_bnb %}stays{% else %}listings{% endif %}</a>
+        {% if whatsapp %}<a class="o-btn o-btn-ghost" href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener">{% brand_icon "whatsapp" size=18 %} WhatsApp us</a>
+        {% else %}<a class="o-btn o-btn-ghost" href="{{ profile_url }}#connect">Send a message</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="o-fgrid">
+      <div class="o-fbrand">
+        <a class="o-fname" href="{{ profile_url }}">{% if profile_picture_url %}<img src="{{ profile_picture_url }}" alt="">{% else %}<span>{{ brand_name|slice:":1"|upper }}</span>{% endif %}<b>{{ brand_name }}</b></a>
+        <p>{{ owner_profile.owner_tagline|default:"Direct from the lister." }}</p>
+        {% if owner_profile.is_verified_owner %}<p class="o-verified">{% icon "check" size=15 %} Verified on {{ site_name }}</p>{% endif %}
+        <div class="o-social">
+          {% if owner_profile.owner_facebook_url %}<a href="{{ owner_profile.owner_facebook_url }}" target="_blank" rel="noopener nofollow" aria-label="Facebook">{% brand_icon "facebook" size=18 %}</a>{% endif %}
+          {% if owner_profile.owner_instagram_url %}<a href="{{ owner_profile.owner_instagram_url }}" target="_blank" rel="noopener nofollow" aria-label="Instagram">{% brand_icon "instagram" size=18 %}</a>{% endif %}
+          {% if owner_profile.owner_youtube_url %}<a class="o-wordlink" href="{{ owner_profile.owner_youtube_url }}" target="_blank" rel="noopener nofollow">YouTube</a>{% endif %}
+          {% if owner_profile.owner_tiktok_url %}<a class="o-wordlink" href="{{ owner_profile.owner_tiktok_url }}" target="_blank" rel="noopener nofollow">TikTok</a>{% endif %}
+        </div>
+      </div>
+      <nav aria-label="Explore"><h4>Explore</h4>
+        <a href="{{ profile_url }}#listings">All listings</a>
+        {% for t in tiles %}<a href="{{ profile_url }}?listing={{ t.value }}#listings">{{ t.label }}</a>{% endfor %}
+        <a href="{{ profile_url }}#about">About</a><a href="{{ profile_url }}#connect">Contact</a>
+      </nav>
+      {% if areas %}<nav aria-label="Areas"><h4>Areas</h4>{% for name, n in areas|slice:":6" %}<a href="{{ profile_url }}?city={{ name|urlencode }}#listings">Property in {{ name }}</a>{% endfor %}</nav>{% endif %}
+      <div class="o-fcontact"><h4>Reach us</h4>
+        {% if owner_profile.phone_number %}<a href="tel:{{ owner_profile.phone_number|tel_href }}"><i>{% icon "phone" size=16 %}</i>{{ owner_profile.phone_number }}</a>{% endif %}
+        {% if whatsapp %}<a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener"><i>{% brand_icon "whatsapp" size=16 %}</i>WhatsApp</a>{% endif %}
+        {% if owner_profile.city %}<span><i>{% icon "map-pin" size=16 %}</i>{{ owner_profile.city }}, Kenya</span>{% endif %}
+        <a href="{{ profile_url }}#connect"><i>{% icon "mail" size=16 %}</i>Send a message</a>
+      </div>
+    </div>
+
+    <div class="o-fbottom">
+      <span>&copy; {% now "Y" %} {{ brand_name }}. All rights reserved.</span>
+      <span>Powered by <a href="{% url 'home:home' %}">{{ site_name }}</a> &middot; <a href="{% url 'home:privacy_policy' %}">Privacy</a> &middot; <a href="{% url 'home:terms_of_service' %}">Terms</a> &middot; <a href="#">Back to top &uarr;</a></span>
+    </div>
+  </div>
+</footer>

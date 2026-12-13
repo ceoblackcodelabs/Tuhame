@@ -874,6 +874,8 @@ class PublicProfilePropertyDetailView(DetailView):
             all_images.append({'url': img.image.url, 'caption': img.caption or prop.title})
 
         context.update(lister_context(self.request, prop.owner.profile))
+        page = showcase(Property.objects.filter(owner=prop.owner, is_active=True))
+        context.update({'tiles': page['tiles'], 'areas': page['areas']})
         context.update({
             'all_property_images': all_images,
             'similar_properties': Property.objects.filter(

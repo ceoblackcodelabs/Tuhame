@@ -221,50 +221,10 @@
   {{ map_points|json_script:"map-points" }}
   {% endif %}
 
-  <section class="o-section" id="connect"><div class="o-wrap o-contact">
-    <div>
-      <span class="o-eyebrow">Get in touch</span>
-      <h2>Looking for your next {% if is_bnb %}stay{% else %}home{% endif %}?</h2>
-      <p>Tell {{ brand_name }} what you need and they will get back to you.</p>
-      <ul>
-        {% if owner_profile.phone_number %}<li><a href="tel:{{ owner_profile.phone_number|tel_href }}">{% icon "phone" size=18 %} {{ owner_profile.phone_number }}</a></li>{% endif %}
-        {% if whatsapp %}<li><a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener">{% brand_icon "whatsapp" %} Chat on WhatsApp</a></li>{% endif %}
-        {% if owner_profile.city %}<li>{% icon "map-pin" size=18 %} {{ owner_profile.city }}, Kenya</li>{% endif %}
-      </ul>
-    </div>
-    <div class="o-formcard">{% include 'public_profile/_contact.html' %}</div>
-  </div></section>
+  {% include 'public_profile/_connect.html' %}
 
   {% if whatsapp %}<a class="o-chat" href="https://wa.me/{{ whatsapp }}?text={% filter urlencode %}Hello {{ brand_name }}, I'm interested in a property.{% endfilter %}" target="_blank" rel="noopener">{% brand_icon "whatsapp" %}<span>Chat us</span></a>{% endif %}
 </div>
 {% endblock content %}
 
-{% block footer %}
-{% url 'home:owner_portfolio' owner_profile.user.username as profile_url %}
-<footer class="o-footer">
-  <div class="o-wrap">
-    <div class="o-fgrid">
-      <div>
-        <h3>{{ brand_name }}</h3>
-        <p>{{ owner_profile.owner_tagline|default:"Direct from the lister." }}</p>
-        <p class="o-social">
-          {% if owner_profile.owner_facebook_url %}<a href="{{ owner_profile.owner_facebook_url }}" target="_blank" rel="noopener nofollow">Facebook</a>{% endif %}
-          {% if owner_profile.owner_instagram_url %}<a href="{{ owner_profile.owner_instagram_url }}" target="_blank" rel="noopener nofollow">Instagram</a>{% endif %}
-          {% if owner_profile.owner_youtube_url %}<a href="{{ owner_profile.owner_youtube_url }}" target="_blank" rel="noopener nofollow">YouTube</a>{% endif %}
-          {% if owner_profile.owner_tiktok_url %}<a href="{{ owner_profile.owner_tiktok_url }}" target="_blank" rel="noopener nofollow">TikTok</a>{% endif %}
-        </p>
-      </div>
-      <nav aria-label="Explore"><h4>Explore</h4>
-        <a href="{{ profile_url }}#listings">All listings</a>
-        {% for t in tiles %}<a href="{{ profile_url }}?listing={{ t.value }}#listings">{{ t.label }}</a>{% endfor %}
-        <a href="{{ profile_url }}#about">About</a><a href="#connect">Contact</a>
-      </nav>
-      {% if areas %}<nav aria-label="Areas"><h4>Areas</h4>{% for name, n in areas|slice:":6" %}<a href="{{ profile_url }}?city={{ name|urlencode }}#listings">Property in {{ name }}</a>{% endfor %}</nav>{% endif %}
-    </div>
-    <div class="o-fbottom">
-      <span>&copy; {% now "Y" %} {{ brand_name }}</span>
-      <span>Powered by <a href="{% url 'home:home' %}">{{ site_name }}</a> &middot; <a href="{% url 'home:privacy_policy' %}">Privacy</a> &middot; <a href="{% url 'home:terms_of_service' %}">Terms</a></span>
-    </div>
-  </div>
-</footer>
-{% endblock footer %}
+{% block footer %}{% include 'public_profile/_footer.html' %}{% endblock footer %}
