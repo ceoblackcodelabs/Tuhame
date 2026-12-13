@@ -1,5 +1,5 @@
 {% extends "public_profile/profile_shell.html" %}
-{% load phone_filters humanize icons %}
+{% load static phone_filters humanize icons %}
 
 {% block title %}{{ brand_name }} – {% if is_bnb %}BnB &amp; short stays{% else %}Property listings{% endif %}{% if owner_profile.city %} in {{ owner_profile.city }}{% endif %} | {{ site_name }}{% endblock title %}
 {% block meta_description %}{{ owner_profile.owner_tagline|default:owner_profile.bio|default:"Listings and direct contact."|truncatechars:150 }}{% endblock meta_description %}
@@ -7,6 +7,8 @@
 {% block og_url %}{{ site_url }}{% url 'home:owner_portfolio' username=owner_profile.user.username %}{% endblock og_url %}
 
 {% block extra_head %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Montserrat:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="{% static 'assets/css/owner.css' %}">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -20,117 +22,249 @@
   "aggregateRating": {"@type": "AggregateRating", "ratingValue": "{{ review_avg|floatformat:1 }}", "reviewCount": "{{ review_count }}", "bestRating": "5", "worstRating": "1"}{% endif %}
 }
 </script>
+<script src="{% static 'assets/js/owner.js' %}" defer></script>
 {% endblock extra_head %}
+
+{% block header %}
+{% url 'home:owner_portfolio' owner_profile.user.username as profile_url %}
+<header class="x-header o-header">
+  <div class="o-wrap o-nav">
+    <a class="o-logo" href="{{ profile_url }}">
+      {% if profile_picture_url %}<img src="{{ profile_picture_url }}" alt="">{% else %}<span aria-hidden="true">{{ brand_name|slice:":1"|upper }}</span>{% endif %}
+      <b>{{ brand_name }}</b>
+    </a>
+    <nav aria-label="Profile">
+      <ul class="o-menu">
+        <li><a href="{{ profile_url }}#listings">{% if is_bnb %}Stays{% else %}Listings{% endif %}</a></li>
+        {% for t in tiles %}{% if tiles|length > 1 %}<li class="o-wide"><a href="{{ profile_url }}?listing={{ t.value }}#listings">{{ t.label }}</a></li>{% endif %}{% endfor %}
+        <li><a href="{{ profile_url }}#about">About</a></li>
+        {% if map_points %}<li><a href="{{ profile_url }}#map">Map</a></li>{% endif %}
+        <li><a href="#connect">Contact</a></li>
+      </ul>
+    </nav>
+    {% if is_own_profile %}
+    <div class="o-own">
+      <a href="{% url 'analytics:profile_analytics' username=owner_profile.user.username %}">Analytics</a>
+      <a href="{% url 'dashboard' %}">Dashboard</a>
+    </div>
+    {% endif %}
+  </div>
+</header>
+{% endblock header %}
 
 {% block content %}
 {% url 'home:owner_portfolio' owner_profile.user.username as profile_url %}
-<div class="x-op">
-  <div class="x-op-cover"{% if cover_image %} style="background-image:linear-gradient(180deg,rgba(6,28,19,.15),rgba(6,28,19,.55)),url('{{ cover_image }}')"{% endif %}></div>
-  <div class="x-wrap">
-    <header class="x-op-id">
-      {% if profile_picture_url %}<img class="x-op-avatar" src="{{ profile_picture_url }}" alt="{{ brand_name }}">{% else %}<span class="x-op-avatar" aria-hidden="true">{{ brand_name|slice:":1"|upper }}</span>{% endif %}
-      <div class="x-op-name">
-        <h1>{{ brand_name }}{% if owner_profile.is_verified_owner %} <span class="x-op-tick" title="Verified by {{ site_name }}">&#10003; Verified</span>{% endif %}</h1>
-        <p>{% if is_bnb %}BnB host{% else %}{{ owner_profile.get_host_type_display }}{% endif %}{% if owner_profile.city %} &middot; {{ owner_profile.city }}{% endif %} &middot; on {{ site_name }} since {{ owner_profile.user.date_joined|date:"Y" }}</p>
-        {% if owner_profile.owner_tagline %}<p class="x-op-tag">{{ owner_profile.owner_tagline }}</p>{% endif %}
-      </div>
-      <div class="x-op-cta">
-        {% if whatsapp %}<a class="x-btn x-btn-teal" href="https://wa.me/{{ whatsapp }}?text={% filter urlencode %}Hi {{ brand_name }}, I found your page on {{ site_name }}.{% endfilter %}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
-        {% if owner_profile.phone_number %}<a class="x-btn x-btn-line" href="tel:{{ owner_profile.phone_number|tel_href }}">Call</a>{% endif %}
-        <a class="x-btn x-btn-line" href="#connect">Message</a>
-      </div>
-    </header>
+<div class="o-page">
+  {% if messages %}<div class="o-toast" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
 
-    {% if messages %}{% for message in messages %}<div class="x-box" role="status" style="margin-bottom:12px">{{ message }}</div>{% endfor %}{% endif %}
-    {% if owner_profile.owner_marquee_text %}<p class="x-op-notice">{{ owner_profile.owner_marquee_text }}</p>{% endif %}
+  <section class="o-hero" aria-roledescription="carousel" aria-label="Featured">
+    <div class="o-slide on">
+      {% if slides %}<img src="{{ slides.0.main_image.url }}" alt="" fetchpriority="high">{% endif %}
+      <div class="o-copy">
+        <span class="o-kick">{% if is_bnb %}BnB host{% else %}{{ owner_profile.get_host_type_display }}{% endif %}{% if owner_profile.city %} | {{ owner_profile.city }}{% endif %}{% if owner_profile.is_verified_owner %} | &#10003; Verified{% endif %}</span>
+        <h1>{{ brand_name }}</h1>
+        <p>{% if owner_profile.owner_tagline %}{{ owner_profile.owner_tagline }}{% elif is_bnb %}Comfortable places to stay, booked directly with your host.{% else %}Homes and spaces to rent or buy, direct from the lister.{% endif %}</p>
+        <div class="o-btns">
+          <a class="o-btn o-btn-dark" href="{{ profile_url }}#listings">{% if is_bnb %}See our stays{% else %}View listings{% endif %}</a>
+          {% if whatsapp %}<a class="o-btn o-btn-gold" href="https://wa.me/{{ whatsapp }}?text={% filter urlencode %}Hi {{ brand_name }}, I found your page on {{ site_name }}.{% endfilter %}" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% for p in slides %}
+    <div class="o-slide">
+      <img src="{{ p.main_image.url }}" alt="{{ p.title }}" loading="lazy">
+      <div class="o-copy">
+        <span class="o-kick">{{ p.city|default:p.address }} | {{ p.get_property_type_display }} | {% if p.listing_type == 'short_stay' %}Short stay{% elif p.listing_type == 'sale' %}For sale{% else %}For rent{% endif %}</span>
+        <h2>{{ p.title|truncatechars:42 }}</h2>
+        <p>KES {{ p.price|floatformat:"0"|intcomma }}{% if p.price_suffix %} {{ p.price_suffix }}{% endif %}</p>
+        <div class="o-btns">
+          <a class="o-btn o-btn-dark" href="{% url 'home:public_profile_property_detail' owner_profile.user.username p.slug %}">Learn more</a>
+          {% if whatsapp %}<a class="o-btn o-btn-gold" href="https://wa.me/{{ whatsapp }}?text={% filter urlencode %}Hi, I'm interested in {{ p.title }}{% endfilter %}" target="_blank" rel="noopener">WhatsApp us</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% if slides %}
+      <button type="button" class="o-arrow prev" aria-label="Previous slide">&lsaquo;</button>
+      <button type="button" class="o-arrow next" aria-label="Next slide">&rsaquo;</button>
+      <div class="o-dots"></div>
+    {% endif %}
+  </section>
 
-    <div class="x-op-cols">
-      <section id="listings" class="x-op-main">
-        <h2>{% if is_bnb %}Places to stay{% else %}Listings{% endif %} <small>{{ total_properties }}</small></h2>
-    <form method="get" action="{{ profile_url }}#listings" class="x-filters" style="border:0;background:transparent;padding:0;margin-bottom:20px">
-      {% if mode_tabs|length > 1 %}
-      <div class="x-modes">
-        <a href="{{ profile_url }}#listings" {% if not listing %}class="on"{% endif %}>All<em>{{ total_properties }}</em></a>
-        {% for value, label, count in mode_tabs %}<a href="?listing={{ value }}#listings" {% if listing == value %}class="on"{% endif %}>{{ label }}<em>{{ count }}</em></a>{% endfor %}
-      </div>
-      {% endif %}
-      {% if total_properties > 6 %}
-      <div class="x-row" style="width:min(520px,100%)">
-        {% if listing %}<input type="hidden" name="listing" value="{{ listing }}">{% endif %}
-        <input type="search" name="q" value="{{ search }}" placeholder="Search by area or name" aria-label="Search these listings">
-        <button type="submit" class="x-btn x-btn-navy">Search</button>
-      </div>
-      {% endif %}
+  <div class="o-dock"><div class="o-wrap">
+    <form class="o-search" action="{{ profile_url }}#listings" method="get" role="search">
+      <label><span>Search</span><input type="search" name="q" value="{{ search }}" placeholder="Area or name…"></label>
+      <label><span>Looking for</span><select name="listing">
+        <option value="">Anything</option>
+        {% for value, label, count in mode_tabs %}<option value="{{ value }}" {% if listing == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+      <label><span>Bedrooms</span><select name="bedrooms">
+        <option value="">Any</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4+">4+</option>
+      </select></label>
+      <label><span>Max price (KES)</span><input type="number" name="max_price" min="0" step="500" placeholder="No limit" inputmode="numeric"></label>
+      <button class="o-btn o-btn-green" type="submit">{% icon "search" size=18 %} Search</button>
     </form>
+  </div></div>
+
+  <section class="o-section" id="listings"><div class="o-wrap">
+    <div class="o-title">
+      <span class="o-eyebrow">{{ brand_name }} listings</span>
+      <h2>{% if is_bnb %}Find your next stay{% else %}Discover our latest listings{% endif %}</h2>
+      <p>{% if areas %}{% if is_bnb %}Places to stay{% else %}Homes and spaces{% endif %} in {% for name, n in areas|slice:":5" %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% else %}Fresh listings, straight from the lister.{% endif %}</p>
+      {% if owner_profile.owner_marquee_text %}<p class="o-notice">{{ owner_profile.owner_marquee_text }}</p>{% endif %}
+    </div>
+
+    <div class="o-pills">
+      <a href="{{ profile_url }}#listings" {% if not querystring %}class="on"{% endif %}>All <em>{{ total_properties }}</em></a>
+      {% if mode_tabs|length > 1 %}{% for value, label, count in mode_tabs %}<a href="?listing={{ value }}#listings" {% if listing == value %}class="on"{% endif %}>{{ label }} <em>{{ count }}</em></a>{% endfor %}{% endif %}
+      {% if areas|length > 1 %}{% for name, n in areas %}<a href="?city={{ name|urlencode }}#listings" {% if request.GET.city == name %}class="on"{% endif %}>{{ name }}</a>{% endfor %}{% endif %}
+    </div>
 
     {% if properties %}
-      <div class="x-grid">
+      <div class="o-grid">
         {% for p in properties %}
           {% url 'home:public_profile_property_detail' owner_profile.user.username p.slug as card_url %}
           {% include 'home/partials/listing_card.html' %}
         {% endfor %}
       </div>
       {% if page_obj.paginator.num_pages > 1 %}
-      <nav class="x-pager" aria-label="Pages">
-        {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}#listings">&lsaquo; Prev</a>{% endif %}
-        <span class="cur">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}#listings">Next &rsaquo;</a>{% endif %}
+      <nav class="o-pager" aria-label="Pages">
+        {% if page_obj.has_previous %}<a class="o-btn o-btn-soft" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}#listings">&lsaquo; Previous</a>{% endif %}
+        <span>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="o-btn o-btn-soft" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}#listings">More properties &rsaquo;</a>{% endif %}
       </nav>
       {% endif %}
     {% else %}
-      <div class="x-empty"><p class="x-lead">{% if querystring %}Nothing matches. <a href="{{ profile_url }}#listings">Show everything</a>{% else %}No listings published yet.{% endif %}</p></div>
+      <p class="o-empty">{% if querystring %}Nothing matches. <a href="{{ profile_url }}#listings">Show everything</a>{% else %}No listings published yet.{% endif %}</p>
     {% endif %}
-      </section>
+  </div></section>
 
-      <aside class="x-op-side">
-        <div class="x-op-card">
-          <h3>About</h3>
-          <div class="x-lead">{% if owner_profile.bio %}{{ owner_profile.bio|linebreaks }}{% else %}<p>{{ brand_name }} lists {% if is_bnb %}short stays{% else %}property{% endif %}{% if owner_profile.city %} in {{ owner_profile.city }}{% endif %} on {{ site_name }}.</p>{% endif %}</div>
-          {% if review_count %}<p class="x-op-rating"><b>{{ review_avg|floatformat:1 }} &#9733;</b> from {{ review_count }} review{{ review_count|pluralize }}</p>{% endif %}
-          {% if owner_profile.owner_airbnb_url %}<a class="x-btn x-btn-airbnb x-btn-block" href="{{ owner_profile.owner_airbnb_url }}" target="_blank" rel="noopener nofollow">Airbnb profile</a>{% endif %}
-          <p class="x-op-social">
-            {% if owner_profile.owner_facebook_url %}<a href="{{ owner_profile.owner_facebook_url }}" target="_blank" rel="noopener nofollow">Facebook</a>{% endif %}
-            {% if owner_profile.owner_instagram_url %}<a href="{{ owner_profile.owner_instagram_url }}" target="_blank" rel="noopener nofollow">Instagram</a>{% endif %}
-            {% if owner_profile.owner_youtube_url %}<a href="{{ owner_profile.owner_youtube_url }}" target="_blank" rel="noopener nofollow">YouTube</a>{% endif %}
-            {% if owner_profile.owner_tiktok_url %}<a href="{{ owner_profile.owner_tiktok_url }}" target="_blank" rel="noopener nofollow">TikTok</a>{% endif %}
-          </p>
-        </div>
-        <div class="x-op-card" id="connect">
-          <h3>Send a message</h3>
-          {% include 'public_profile/_contact.html' %}
-        </div>
-      </aside>
+  <section class="o-section o-soft" id="about"><div class="o-wrap o-about">
+    <div class="o-portrait">
+      {% if profile_picture_url %}<img src="{{ profile_picture_url }}" alt="{{ brand_name }}" loading="lazy">{% elif about_image %}<img src="{{ about_image }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ brand_name|slice:":1"|upper }}</span>{% endif %}
+      <div class="o-tagbox">{% if is_bnb %}Your host{% else %}{{ owner_profile.get_host_type_display }}{% endif %}</div>
     </div>
-  </div>
-</div>
+    <div>
+      <div class="o-num"><i>01</i><h2>About<span>{{ brand_name }}</span></h2></div>
+      {% if owner_profile.owner_tagline %}<p class="o-quote">{{ owner_profile.owner_tagline }}</p>{% endif %}
+      <div class="o-bio">{% if owner_profile.bio %}{{ owner_profile.bio|linebreaks }}{% else %}<p>{{ brand_name }} lists {% if is_bnb %}short stays{% else %}property{% endif %}{% if owner_profile.city %} in {{ owner_profile.city }}{% endif %} on {{ site_name }}, and has been a member since {{ owner_profile.user.date_joined|date:"Y" }}.</p>{% endif %}</div>
+      {% if review_count %}<p><b>{{ review_avg|floatformat:1 }} &#9733;</b> from {{ review_count }} review{{ review_count|pluralize }}</p>{% endif %}
+      <div class="o-btns o-left">
+        {% if owner_profile.phone_number %}<a class="o-btn o-btn-green" href="tel:{{ owner_profile.phone_number|tel_href }}">Call us</a>{% endif %}
+        <a class="o-btn o-btn-line" href="#connect">Send a message</a>
+        {% if owner_profile.owner_airbnb_url %}<a class="o-btn o-btn-line" href="{{ owner_profile.owner_airbnb_url }}" target="_blank" rel="noopener nofollow">Airbnb profile</a>{% endif %}
+      </div>
+    </div>
+  </div></section>
 
-{% if map_points %}
-<section id="map" aria-label="Map of listings">
-  <div class="x-mapsplit">
-    <aside class="x-mapside">
-      <div class="x-mapcards" id="map-cards" aria-live="polite"></div>
-      <a class="x-btn x-btn-navy" id="map-more" href="{{ profile_url }}">Open map search &rarr;</a>
-    </aside>
-    <div class="x-mapwide"><div id="home-map"></div><div class="x-areas" id="map-areas" role="group" aria-label="Areas"></div></div>
-  </div>
-</section>
-{{ map_points|json_script:"map-points" }}
-{% endif %}
-
-{% if reviews %}
-<section class="x-section soft" id="reviews" style="padding:48px 0">
-  <div class="x-wrap">
-    <h2 class="x-title" style="font-size:1.5rem">What tenants and guests say</h2>
-    <div class="x-grid">
+  {% if reviews %}
+  <section class="o-section" id="reviews"><div class="o-wrap">
+    <div class="o-num o-center"><i>02</i><h2>What people<span>are saying</span></h2></div>
+    <p class="o-rating"><b>{{ review_avg|floatformat:1 }}</b> <span aria-hidden="true">&#9733;</span> <small>Based on {{ review_count }} review{{ review_count|pluralize }}</small></p>
+    <div class="o-reviews">
       {% for review in reviews %}
-      <blockquote class="x-quote">
-        <span class="x-stars" aria-label="{{ review.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= review.rating %}&#9733;{% endif %}{% endfor %}</span>
+      <blockquote class="o-review">
+        <span class="o-stars" aria-label="{{ review.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= review.rating %}&#9733;{% endif %}{% endfor %}</span>
         <p>{{ review.comment }}</p>
-        <footer><strong>{{ review.user.get_full_name|default:review.user.username }}</strong> &middot; {{ review.property.title }}</footer>
+        <footer><span>{{ review.user.get_full_name|default:review.user.username|slice:":1"|upper }}</span><div><strong>{{ review.user.get_full_name|default:review.user.username }}</strong><small>{{ review.property.title }}</small></div></footer>
       </blockquote>
       {% endfor %}
     </div>
-  </div>
-</section>
-{% endif %}
+  </div></section>
+  {% endif %}
+
+  <section class="o-section o-soft"><div class="o-wrap">
+    <div class="o-num o-center"><i>{% if reviews %}03{% else %}02{% endif %}</i><h2>How it<span>{% if is_bnb %}works for guests{% else %}works{% endif %}</span></h2></div>
+    <div class="o-why">
+      {% if is_bnb %}
+      <div data-n="01"><h3>Pick a place</h3><p>Browse the photos, nightly rate and location of each stay.</p></div>
+      <div data-n="02"><h3>Ask anything</h3><p>Message or WhatsApp your host directly about dates and details.</p></div>
+      <div data-n="03"><h3>Book</h3><p>Where a place is on Airbnb, book it there with Airbnb's protections.</p></div>
+      <div data-n="04"><h3>Check in</h3><p>Agree arrival time with your host and enjoy your stay.</p></div>
+      {% else %}
+      <div data-n="01"><h3>Choose a home</h3><p>Browse photos, prices and the location of each listing on the map.</p></div>
+      <div data-n="02"><h3>Request a viewing</h3><p>Pick a day from the listing page, or message us on WhatsApp.</p></div>
+      <div data-n="03"><h3>Move in</h3><p>Once you are our tenant you get your own tenant number and digital ID.</p></div>
+      <div data-n="04"><h3>Track your rent</h3><p>See every bill and payment in one place on {{ site_name }}.</p></div>
+      {% endif %}
+    </div>
+  </div></section>
+
+  {% if stats|length > 1 %}
+  <section class="o-counters"{% if slides %} style="background-image:url('{{ slides.0.main_image.url }}')"{% endif %}><div class="o-wrap">
+    {% for n, label in stats %}<div><small>{{ label }}</small><b>{{ n }}</b></div>{% endfor %}
+  </div></section>
+  {% endif %}
+
+  {% if tiles|length > 1 %}
+  <section class="o-tiles" aria-label="Browse by type">
+    {% for t in tiles %}
+    <a class="o-tile" href="{{ profile_url }}?listing={{ t.value }}#listings">
+      {% if t.image %}<img src="{{ t.image }}" alt="" loading="lazy">{% endif %}
+      <h3>{{ t.label }}</h3><p>{{ t.count }} listing{{ t.count|pluralize }}</p>
+    </a>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if map_points %}
+  <section id="map" class="o-mapsec" aria-label="Map of listings">
+    <div class="o-title"><span class="o-eyebrow">Explore on the map</span><h2>See every listing on the map</h2><p>Pick an area to see prices, then tap a price for the property.</p></div>
+    <div class="x-mapsplit">
+      <aside class="x-mapside">
+        <div class="x-mapcards" id="map-cards" aria-live="polite"></div>
+        <a class="o-btn o-btn-green" id="map-more" href="{{ profile_url }}">View all &rarr;</a>
+      </aside>
+      <div class="x-mapwide"><div id="home-map"></div><div class="x-areas" id="map-areas" role="group" aria-label="Areas"></div></div>
+    </div>
+  </section>
+  {{ map_points|json_script:"map-points" }}
+  {% endif %}
+
+  <section class="o-section" id="connect"><div class="o-wrap o-contact">
+    <div>
+      <span class="o-eyebrow">Get in touch</span>
+      <h2>Looking for your next {% if is_bnb %}stay{% else %}home{% endif %}?</h2>
+      <p>Tell {{ brand_name }} what you need and they will get back to you.</p>
+      <ul>
+        {% if owner_profile.phone_number %}<li><a href="tel:{{ owner_profile.phone_number|tel_href }}">{% icon "phone" size=18 %} {{ owner_profile.phone_number }}</a></li>{% endif %}
+        {% if whatsapp %}<li><a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener">{% brand_icon "whatsapp" %} Chat on WhatsApp</a></li>{% endif %}
+        {% if owner_profile.city %}<li>{% icon "map-pin" size=18 %} {{ owner_profile.city }}, Kenya</li>{% endif %}
+      </ul>
+    </div>
+    <div class="o-formcard">{% include 'public_profile/_contact.html' %}</div>
+  </div></section>
+
+  {% if whatsapp %}<a class="o-chat" href="https://wa.me/{{ whatsapp }}?text={% filter urlencode %}Hello {{ brand_name }}, I'm interested in a property.{% endfilter %}" target="_blank" rel="noopener">{% brand_icon "whatsapp" %}<span>Chat us</span></a>{% endif %}
+</div>
 {% endblock content %}
+
+{% block footer %}
+{% url 'home:owner_portfolio' owner_profile.user.username as profile_url %}
+<footer class="o-footer">
+  <div class="o-wrap">
+    <div class="o-fgrid">
+      <div>
+        <h3>{{ brand_name }}</h3>
+        <p>{{ owner_profile.owner_tagline|default:"Direct from the lister." }}</p>
+        <p class="o-social">
+          {% if owner_profile.owner_facebook_url %}<a href="{{ owner_profile.owner_facebook_url }}" target="_blank" rel="noopener nofollow">Facebook</a>{% endif %}
+          {% if owner_profile.owner_instagram_url %}<a href="{{ owner_profile.owner_instagram_url }}" target="_blank" rel="noopener nofollow">Instagram</a>{% endif %}
+          {% if owner_profile.owner_youtube_url %}<a href="{{ owner_profile.owner_youtube_url }}" target="_blank" rel="noopener nofollow">YouTube</a>{% endif %}
+          {% if owner_profile.owner_tiktok_url %}<a href="{{ owner_profile.owner_tiktok_url }}" target="_blank" rel="noopener nofollow">TikTok</a>{% endif %}
+        </p>
+      </div>
+      <nav aria-label="Explore"><h4>Explore</h4>
+        <a href="{{ profile_url }}#listings">All listings</a>
+        {% for t in tiles %}<a href="{{ profile_url }}?listing={{ t.value }}#listings">{{ t.label }}</a>{% endfor %}
+        <a href="{{ profile_url }}#about">About</a><a href="#connect">Contact</a>
+      </nav>
+      {% if areas %}<nav aria-label="Areas"><h4>Areas</h4>{% for name, n in areas|slice:":6" %}<a href="{{ profile_url }}?city={{ name|urlencode }}#listings">Property in {{ name }}</a>{% endfor %}</nav>{% endif %}
+    </div>
+    <div class="o-fbottom">
+      <span>&copy; {% now "Y" %} {{ brand_name }}</span>
+      <span>Powered by <a href="{% url 'home:home' %}">{{ site_name }}</a> &middot; <a href="{% url 'home:privacy_policy' %}">Privacy</a> &middot; <a href="{% url 'home:terms_of_service' %}">Terms</a></span>
+    </div>
+  </div>
+</footer>
+{% endblock footer %}

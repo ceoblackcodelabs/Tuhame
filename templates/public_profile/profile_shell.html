@@ -27,6 +27,7 @@
   {% csrf_token %}
   <input type="hidden" id="user-auth-status" value="{% if user.is_authenticated %}true{% else %}false{% endif %}">
   {% url 'home:owner_portfolio' owner_profile.user.username as profile_url %}
+  {% block header %}
   <header class="x-header">
     <div class="x-wrap">
       <a href="{{ profile_url }}" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--x-head);min-width:0">
@@ -49,9 +50,11 @@
       </div>
     </div>
   </header>
+  {% endblock header %}
 
   <main>{% block content %}{% endblock content %}</main>
 
+  {% block footer %}
   <footer class="x-footer">
     <div class="x-wrap">
       <div class="x-fbottom" style="border-top:0">
@@ -60,6 +63,7 @@
       </div>
     </div>
   </footer>
+  {% endblock footer %}
 
   <script src="{% static 'assets/vendor/leaflet/leaflet.js' %}" defer></script>
   <script src="{% static 'assets/js/hame.js' %}" defer></script>

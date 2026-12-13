@@ -1,3 +1,4 @@
+from properties.models import ListingType
 from collections import Counter
 from django.shortcuts import render, redirect
 from django.urls import reverse
@@ -707,6 +708,35 @@ class MoverDetailView(DetailView):
         return context
 
 
+def showcase(listings):
+    """Photos and numbers for the top of a lister's page. Everything shown is
+    counted from their own listings; nothing is made up."""
+    with_photo = []
+    for p in listings.exclude(main_image='').exclude(main_image__isnull=True).order_by('-created_at')[:12]:
+        if p.main_image.storage.exists(p.main_image.name):
+            with_photo.append(p)
+
+    tiles = []
+    for value, label in ((ListingType.RENT, 'For rent'), (ListingType.SALE, 'For sale'),
+                         (ListingType.SHORT_STAY, 'Short stays')):
+        count = listings.filter(listing_type=value).count()
+        if count:
+            photo = next((p for p in with_photo if p.listing_type == value), None)
+            tiles.append({'value': value, 'label': label, 'count': count,
+                          'image': photo.main_image.url if photo else ''})
+
+    areas = list(listings.exclude(city='').values_list('city').annotate(n=Count('pk')).order_by('-n', 'city')[:7])
+    stats = [(listings.count(), 'Listings'), (len(areas), 'Areas covered')]
+    stats += [(t['count'], t['label']) for t in tiles]
+    return {
+        'slides': with_photo[:4],
+        'about_image': with_photo[-1].main_image.url if with_photo else '',
+        'tiles': tiles,
+        'areas': areas,
+        'stats': [s for s in stats if s[0]][:4],
+    }
+
+
 def lister_context(request, profile):
     """Header, contact and branding details shared by a lister's public pages."""
     owner = profile.user
@@ -765,8 +795,7 @@ class OwnerPortfolioView(DetailView):
                 filtered[:MAP_POINT_LIMIT],
                 lambda p: reverse('home:public_profile_property_detail', args=[owner.username, p.slug]),
             ),
-            'cover_image': next((p.main_image.url for p in listings.exclude(main_image='').exclude(main_image__isnull=True)[:5]
-                                 if p.main_image.storage.exists(p.main_image.name)), ''),
+            **showcase(listings),
             'reviews': reviews.exclude(comment='').select_related('user', 'property').order_by('-created_at')[:6],
             'review_avg': stats['avg'] or 0,
             'review_count': stats['count'],
