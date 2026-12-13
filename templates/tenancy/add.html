@@ -16,7 +16,7 @@
           <p>You need a property before you can add a tenant.</p>
           <a class="btn btn-success" href="{% url 'add_property' %}?listing=rent">Add your property</a>
         {% else %}
-          <p class="card-description">We invite them by email. When they accept they get a tenant number, and rent is billed every month by itself.</p>
+          <p class="card-description">You get a link to send them on WhatsApp. When they accept they get a tenant number, and rent is billed every month by itself.</p>
           <form method="post" novalidate>
             {% csrf_token %}
             {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
@@ -30,7 +30,7 @@
                 </div>
               {% endfor %}
             </div>
-            <button class="btn btn-success btn-lg">Send invitation</button>
+            <button class="btn btn-success btn-lg">Add tenant and get link</button>
           </form>
         {% endif %}
       </div></div>

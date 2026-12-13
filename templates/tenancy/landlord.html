@@ -24,6 +24,36 @@
       </div></div></div>
     </div>
 
+    {% if invited %}
+    <div class="card grid-margin"><div class="card-body">
+      <h4 class="card-title">Share these links with your tenants</h4>
+      <p class="card-description">Send each person only their own link. They open it, create their account and accept.</p>
+      <div class="table-responsive"><table class="table stack">
+        <thead><tr><th>Invited</th><th>Property</th><th>Invitation link</th><th></th></tr></thead>
+        <tbody>
+        {% for t in invited %}
+          <tr>
+            <td><strong>{{ t.display_name }}</strong><br><small class="text-muted">{{ t.email|default:t.phone }}</small></td>
+            <td>{{ t.property.title|truncatechars:30 }}{% if t.unit %} · {{ t.unit }}{% endif %}</td>
+            <td style="min-width:220px">
+              <div class="input-group input-group-sm">
+                <input class="form-control" readonly value="{{ t.invite_url }}" aria-label="Invitation link">
+                <button type="button" class="btn btn-outline-primary" data-copy="{{ t.invite_url }}">Copy</button>
+                <a class="btn btn-success" target="_blank" rel="noopener" href="{{ t.whatsapp_share_url }}"><i class="mdi mdi-whatsapp"></i> WhatsApp</a>
+              </div>
+            </td>
+            <td class="text-end">
+              <form method="post" action="{% url 'tenant_remove' t.pk %}" class="d-inline" onsubmit="return confirm('Withdraw this invitation?');">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Withdraw</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div></div>
+    {% endif %}
+
     {% if to_confirm %}
     <div class="card grid-margin" style="border-left:4px solid #d9a21b"><div class="card-body">
       <h4 class="card-title">Payments to confirm ({{ to_confirm|length }})</h4>
@@ -62,7 +92,7 @@
         <tbody>
         {% for row in active %}
           <tr>
-            <td><strong>{{ row.t.display_name }}</strong><br><small class="text-muted">{{ row.t.phone|default:row.t.email }}</small></td>
+            <td><strong>{{ row.t.display_name }}</strong><br><small class="text-muted">{{ row.t.phone|default:row.t.tenant.email }}</small></td>
             <td><code>{{ row.t.number }}</code></td>
             <td>{{ row.t.property.title|truncatechars:30 }}{% if row.t.unit %}<br><small class="text-muted">Unit {{ row.t.unit }}</small>{% endif %}</td>
             <td>KES {{ row.t.monthly_rent|floatformat:0|intcomma }}<br><small class="text-muted">day {{ row.t.rent_due_day }}</small></td>
@@ -85,36 +115,6 @@
         <p class="text-muted mb-0">No tenants yet. {% if has_properties %}Add one and they get a tenant number and their bills on their phone.{% else %}<a href="{% url 'add_property' %}">Add your property</a> first.{% endif %}</p>
       {% endif %}
     </div></div>
-
-    {% if invited %}
-    <div class="card grid-margin"><div class="card-body">
-      <h4 class="card-title">Waiting to accept</h4>
-      <div class="table-responsive"><table class="table stack">
-        <thead><tr><th>Invited</th><th>Property</th><th>Invitation link</th><th></th></tr></thead>
-        <tbody>
-        {% for t in invited %}
-          <tr>
-            <td><strong>{{ t.display_name }}</strong><br><small class="text-muted">{{ t.email }}</small></td>
-            <td>{{ t.property.title|truncatechars:30 }}{% if t.unit %} · {{ t.unit }}{% endif %}</td>
-            <td style="min-width:220px">
-              <div class="input-group input-group-sm">
-                <input class="form-control" readonly value="{{ t.invite_url }}" aria-label="Invitation link">
-                <button type="button" class="btn btn-outline-primary" data-copy="{{ t.invite_url }}">Copy</button>
-                <a class="btn btn-outline-success" target="_blank" rel="noopener" title="Share on WhatsApp"
-                   href="https://wa.me/?text={% filter urlencode %}Hello {{ t.full_name }}, accept your tenant invitation to see your rent bills: {{ t.invite_url }} (sign up with {{ t.email }}){% endfilter %}"><i class="mdi mdi-whatsapp"></i></a>
-              </div>
-            </td>
-            <td class="text-end">
-              <form method="post" action="{% url 'tenant_remove' t.pk %}" class="d-inline" onsubmit="return confirm('Withdraw this invitation?');">
-                {% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Withdraw</button>
-              </form>
-            </td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table></div>
-    </div></div>
-    {% endif %}
 
     <div class="card grid-margin"><div class="card-body">
       <h4 class="card-title">How tenants pay you</h4>

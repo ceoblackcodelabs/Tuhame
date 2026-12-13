@@ -11,6 +11,15 @@
   {% if tenancy.status != 'invited' %}
     <p>This invitation is no longer open.</p>
     <a class="btn btn-primary" href="{% url 'my_home' %}">My home &amp; rent</a>
+  {% elif not user.is_authenticated %}
+    <p><strong>{{ tenancy.property.owner.get_full_name|default:tenancy.property.owner.username }}</strong> has added you as a tenant:</p>
+    <div class="th-note">{{ tenancy.property.title }}{% if tenancy.unit %} · unit {{ tenancy.unit }}{% endif %}
+KES {{ tenancy.monthly_rent|floatformat:0|intcomma }} a month, due on day {{ tenancy.rent_due_day }}</div>
+    <p style="color:var(--gray-500)">Create your free account to get your tenant number and see your bills.</p>
+    <p style="display:flex;gap:.75rem;flex-wrap:wrap">
+      <a class="btn btn-primary" href="{% url 'register' %}?next={{ request.path|urlencode }}">Create my account</a>
+      <a class="btn btn-outline-dark" style="color:var(--gray-600)" href="{% url 'login' %}?next={{ request.path|urlencode }}">I already have one</a>
+    </p>
   {% elif not right_account %}
     <p>This invitation was sent to <strong>{{ tenancy.email }}</strong>, but you are signed in as <strong>{{ user.email|default:user.username }}</strong>.</p>
     <a class="btn btn-primary" href="{% url 'logout' %}">Sign out and use that email</a>

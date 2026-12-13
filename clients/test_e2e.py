@@ -107,7 +107,9 @@ class OwnerToTenantJourneyTests(TestCase):
         # 4. the tenant signs up from the invitation and accepts
         tenant_client = self.client_class()
         invite = reverse('tenancy_invite', args=[tenancy.pk, tenancy.invite_token])
-        self.assertIn('login', tenant_client.get(invite)['Location'])
+        self.assertContains(tenant_client.get(invite), 'Create my account')
+        form = tenant_client.get(reverse('register'), {'next': invite}).context['form']
+        self.assertEqual(form['email'].value(), 'asha@example.com')
         r = tenant_client.post(reverse('register'), signup_data('asha', 'hunter', next=invite))
         self.assertRedirects(r, invite, fetch_redirect_response=False)
         tenant = User.objects.get(username='asha')
@@ -174,6 +176,30 @@ class AccessControlTests(TestCase):
         self.tenancy = Tenancy.objects.create(
             property=self.home, email=self.tenant.email, full_name='T One', monthly_rent=1000,
             created_by=self.owner)
+
+    def test_link_only_invitation_for_whatsapp(self):
+        self.client.force_login(self.owner)
+        today = timezone.localdate()
+        self.client.post(reverse('tenant_add'), {
+            'property': self.home.pk, 'full_name': 'Wa Tenant', 'phone': '0712 000 111', 'monthly_rent': '900',
+            'rent_due_day': '5', 'start_date': today.isoformat()})
+        tenancy = Tenancy.objects.get(full_name='Wa Tenant')
+        self.assertEqual(tenancy.email, '')
+        self.assertContains(self.client.get(reverse('tenant_list')), 'https://wa.me/254712000111?text=')
+        link = reverse('tenancy_invite', args=[tenancy.pk, tenancy.invite_token])
+        visitor = self.client_class()
+        self.assertContains(visitor.get(link), 'Create my account')
+        self.assertIn('login', visitor.post(link, {'decision': 'accept'})['Location'])
+        r = visitor.post(reverse('register'), signup_data('watenant', 'hunter', next=link))
+        self.assertRedirects(r, link, fetch_redirect_response=False)
+        visitor.post(link, {'decision': 'accept'})
+        tenancy.refresh_from_db()
+        self.assertEqual((tenancy.status, tenancy.tenant.username), ('active', 'watenant'))
+        # once used, the link gives nobody else the home
+        self.client.force_login(make_user('latecomer'))
+        self.client.post(link, {'decision': 'accept'})
+        tenancy.refresh_from_db()
+        self.assertEqual(tenancy.tenant.username, 'watenant')
 
     def invite(self, token=None):
         return reverse('tenancy_invite', args=[self.tenancy.pk, token or self.tenancy.invite_token])

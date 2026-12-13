@@ -1,4 +1,7 @@
 # apps/dashboard/views.py
+from urllib.parse import urlsplit
+from django.urls import Resolver404, resolve
+from clients.models import Tenancy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import FormView, TemplateView, DetailView, UpdateView, View, CreateView, ListView
 from .models import HostType, Profile
@@ -163,7 +166,23 @@ class RegisterView(CreateView):
         from .forms import ACCOUNT_TYPES
         if self.request.GET.get('type') in ACCOUNT_TYPES:
             initial['role'] = self.request.GET['type']
+        initial.update(self.invited_details())
         return initial
+
+    def invited_details(self):
+        """Signing up from a tenant invitation: fill in what the landlord typed."""
+        url = self.get_next()
+        try:
+            match = resolve(urlsplit(url or '').path)
+        except Resolver404:
+            return {}
+        if match.url_name != 'tenancy_invite':
+            return {}
+        tenancy = Tenancy.objects.filter(pk=match.kwargs['pk'], status=Tenancy.INVITED).first()
+        if not tenancy or match.kwargs['token'] != tenancy.invite_token:
+            return {}
+        first, _, last = tenancy.full_name.partition(' ')
+        return {'email': tenancy.email, 'first_name': first, 'last_name': last, 'phone_number': tenancy.phone}
 
     def form_valid(self, form):
         """Save user and log them in"""

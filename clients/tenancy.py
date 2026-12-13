@@ -14,6 +14,7 @@ import re
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.http import Http404
@@ -54,12 +55,12 @@ class TenancyForm(forms.ModelForm):
         fields = ['property', 'full_name', 'email', 'phone', 'unit',
                   'monthly_rent', 'deposit', 'rent_due_day', 'start_date']
         labels = {
-            'full_name': "Tenant's name", 'email': "Tenant's email", 'phone': "Tenant's phone",
+            'full_name': "Tenant's name", 'email': "Tenant's email (optional)", 'phone': "Tenant's WhatsApp number",
             'monthly_rent': 'Monthly rent (KES)', 'deposit': 'Deposit held (KES)',
             'rent_due_day': 'Rent due on day', 'start_date': 'Moved in on',
         }
         help_texts = {
-            'email': 'They sign in (or sign up) with this email to accept.',
+            'email': 'Leave empty to just share a link on WhatsApp. If you fill it in, only that email can accept.',
             'rent_due_day': '1 to 28. A rent bill is made every month on this day.',
         }
         widgets = {'start_date': forms.DateInput(attrs={'type': 'date'})}
@@ -78,7 +79,7 @@ class TenancyForm(forms.ModelForm):
         return self.cleaned_data.get('deposit') or 0
 
     def clean_email(self):
-        return self.cleaned_data['email'].strip().lower()
+        return (self.cleaned_data.get('email') or '').strip().lower()
 
     def clean(self):
         data = super().clean()
@@ -230,11 +231,11 @@ class TenantAssignView(LoginRequiredMixin, View):
         tenancy = form.save(commit=False)
         tenancy.created_by = request.user
         tenancy.save()
-        send_invitation(tenancy)
+        if tenancy.email:
+            send_invitation(tenancy)
         messages.success(
             request,
-            f'Invitation sent to {tenancy.email}. You can also share the link below on WhatsApp. '
-            'Billing starts when they accept.',
+            f'{tenancy.full_name} added. Share their link below on WhatsApp; billing starts when they accept.',
         )
         return redirect('tenant_list')
 
@@ -323,9 +324,10 @@ class MyHomeView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class InvitationView(LoginRequiredMixin, View):
-    """Accept or decline. Needs the signed-in account to hold the invited
-    email, plus either the secret link or a verified address."""
+class InvitationView(View):
+    """Accept or decline, through the secret link. Someone without an account
+    is offered sign-up first. If the landlord named an email, only that
+    account can accept."""
     template_name = 'tenancy/invite.html'
 
     def _get(self, request, pk, token):
@@ -334,16 +336,22 @@ class InvitationView(LoginRequiredMixin, View):
             raise Http404
         return tenancy
 
+    @staticmethod
+    def _may_accept(user, tenancy):
+        return not tenancy.email or (user.email or '').lower() == tenancy.email.lower()
+
     def get(self, request, pk, token):
         tenancy = self._get(request, pk, token)
         return render(request, self.template_name, {
             'tenancy': tenancy,
-            'right_account': (request.user.email or '').lower() == tenancy.email.lower(),
+            'right_account': request.user.is_authenticated and self._may_accept(request.user, tenancy),
         })
 
     def post(self, request, pk, token):
         tenancy = self._get(request, pk, token)
-        if (request.user.email or '').lower() != tenancy.email.lower() \
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not self._may_accept(request.user, tenancy) \
                 or tenancy.property.owner_id == request.user.id or tenancy.status != Tenancy.INVITED:
             messages.error(request, 'This invitation is not open for your account.')
             return redirect('my_home')

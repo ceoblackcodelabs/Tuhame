@@ -1,5 +1,7 @@
 # apps/clients/models.py
 import builtins
+import re
+from urllib.parse import quote
 from datetime import date
 from django.conf import settings
 from django.core.validators import MaxValueValidator
@@ -141,7 +143,7 @@ class Tenancy(models.Model):
 
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name='tenancies')
     tenant = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='tenancies')
-    email = models.EmailField()
+    email = models.EmailField(blank=True)
     full_name = models.CharField(max_length=200, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     unit = models.CharField('House / unit number', max_length=40, blank=True)
@@ -179,6 +181,18 @@ class Tenancy(models.Model):
     def invite_token(self):
         return salted_hmac('tuhame.tenancy.invite', f'{self.pk}:{self.email.lower()}',
                            algorithm='sha256').hexdigest()[:40]
+
+    @builtins.property
+    def whatsapp_share_url(self):
+        """Opens WhatsApp with the invitation typed out, in the tenant's own
+        chat when we know their number."""
+        number = re.sub(r'\D', '', self.phone or '')
+        if number.startswith('0'):
+            number = '254' + number[1:]
+        first = (self.full_name or '').split(' ')[0]
+        text = (f'Hello {first}, here is your tenant link for {self.property.title}. '
+                f'Open it to create your account and see your rent bills: {self.invite_url()}')
+        return f'https://wa.me/{number}?text={quote(text)}'
 
     def invite_url(self):
         path = reverse('tenancy_invite', args=[self.pk, self.invite_token])
