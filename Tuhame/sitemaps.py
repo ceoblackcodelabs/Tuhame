@@ -125,7 +125,6 @@ class StaticViewSitemap(Sitemap):
         return [
             'home:home',
             'home:properties',
-            'home:property_map',
             'home:services',
             'home:services_map',
             'home:contact',
