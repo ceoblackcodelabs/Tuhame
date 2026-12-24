@@ -101,10 +101,12 @@
   const NAIROBI = [-1.2864, 36.8172];
   const isKenya = p => p.lat > -5 && p.lat < 5.5 && p.lng > 33.5 && p.lng < 42;
   const KENYA_BOUNDS = L.latLngBounds([-5, 33.5], [5.5, 42]);
+  // Standard OpenStreetMap tiles - same style realtyboris.com uses - read as far more
+  // detailed than the muted CARTO Voyager basemap (building footprints, named roads, POI
+  // icons all show up at the same zoom).
   const tiles = map => {
-    const key = document.body.dataset.cartoKey;
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + (key ? '?key=' + encodeURIComponent(key) : ''), {
-      subdomains: 'abcd', maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO'
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
   };
   const icon = html => L.divIcon({ className: '', iconSize: [0, 0], html });
