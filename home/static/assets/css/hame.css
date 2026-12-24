@@ -111,6 +111,7 @@
 
 /* search explorer: a full-width filter header, then cards left / map right below it */
 body.x-explorer{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.x-explorer main{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
 body.x-explorer .footer{display:none}
 .x-filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 20px;margin-top:var(--nav-height);background:var(--x-paper);border-bottom:1px solid var(--x-line);box-shadow:var(--x-shadow);position:relative;z-index:100}
 .x-ex{display:grid;grid-template-columns:minmax(380px,40%) 1fr;grid-template-rows:minmax(0,1fr);flex:1;min-height:0;overflow:hidden;color:var(--x-ink)}

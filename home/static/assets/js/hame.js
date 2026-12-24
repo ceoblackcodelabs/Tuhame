@@ -150,15 +150,13 @@
         setTimeout(() => card.classList.remove('hl'), 2200);
       });
     });
-    // Unfiltered, land close on a dense, popular area (like realtyboris.com does) so visitors
-    // immediately see lots of legible, separated pins - not zoomed out over the whole city.
-    const WESTLANDS = [-1.2662, 36.8125];
-    const query = new URLSearchParams(location.search);
-    const narrowed = ['q', 'location', 'property_type', 'bedrooms', 'max_price', 'guests', 'amenities', 'listing'].some(k => query.get(k));
+    // Always frame the actual listings (not a hardcoded point) so the map reads as "all of
+    // Nairobi's properties at once" by default, the way realtyboris.com's does - not a
+    // close-up of one street that happens to be empty today.
     const fit = () => {
       map.invalidateSize();
-      if (narrowed && data.length) map.fitBounds(framing(data).pad(.15), { maxZoom: 15 });
-      else map.setView(WESTLANDS, 15);
+      if (data.length) map.fitBounds(framing(data).pad(.15), { maxZoom: 14 });
+      else map.setView(NAIROBI, 11);
     };
     fit();
     addEventListener('load', fit);
