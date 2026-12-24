@@ -134,7 +134,7 @@
     // put a pin in the ocean or let the map zoom/pan out to show it.
     const data = jsonFrom('map-points').filter(isKenya);
     const map = L.map(explorer, {
-      zoomControl: false, zoomSnap: .5, maxBounds: KENYA_BOUNDS.pad(.2), maxBoundsViscosity: 1
+      zoomControl: false, zoomSnap: .5, minZoom: 6, maxBounds: KENYA_BOUNDS.pad(.2), maxBoundsViscosity: 1
     }).setView(NAIROBI, 7);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     tiles(map);
@@ -196,10 +196,13 @@
   // landing map: one bubble per town when zoomed out, price pins when zoomed in
   const homeEl = $('#home-map');
   if (homeEl) {
-    const points = jsonFrom('map-points');
+    // Same rule as the explorer map: a bad geocode must never pull this view out to the world.
+    const points = jsonFrom('map-points').filter(isKenya);
     if (!points.length) return;
     const PINS_FROM = 13;
-    const map = L.map(homeEl, { scrollWheelZoom: false, zoomControl: false, zoomSnap: .5 });
+    const map = L.map(homeEl, {
+      scrollWheelZoom: false, zoomControl: false, zoomSnap: .5, minZoom: 6, maxBounds: KENYA_BOUNDS.pad(.2), maxBoundsViscosity: 1
+    });
     L.control.zoom({ position: 'topright' }).addTo(map);
     tiles(map);
     const areas = new Map();
