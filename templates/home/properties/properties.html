@@ -8,63 +8,63 @@
 {% block inject_css %}<link rel="stylesheet" href="{% static 'assets/vendor/leaflet/leaflet.css' %}" />{% endblock inject_css %}
 
 {% block content %}
+<form class="x-filters" id="ex-form" method="get" action="{% url 'home:properties' %}">
+  <div class="x-modes" role="navigation" aria-label="Listing type">
+    {% for value, label, count, url in mode_tabs %}<a href="{{ url }}" {% if listing == value %}class="on" aria-current="page"{% endif %}>{{ label }}<em>{{ count }}</em></a>{% endfor %}
+  </div>
+  <input type="hidden" name="listing" value="{{ listing }}">
+  <div class="x-row">
+    <input type="search" name="q" value="{% firstof filters.q filters.location %}" placeholder="Area, town or name" aria-label="Search by area, town or name">
+    <button class="x-btn x-btn-navy" type="submit">Search</button>
+    <button class="x-btn x-btn-line x-fbtn" type="button" aria-expanded="false" aria-controls="ex-sheet">Filters</button>
+  </div>
+  <div class="x-sheet" id="ex-sheet">
+    <div class="x-sheet-head"><b>Filters</b><button type="button" class="x-btn x-btn-line x-sheet-close">Close</button></div>
+    <div class="x-row">
+      <select name="property_type" aria-label="Property type" {% if filters.property_type %}class="on"{% endif %}>
+        <option value="">Any type</option>
+        {% for value, label in kinds %}<option value="{{ value }}" {% if filters.property_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="bedrooms" aria-label="Bedrooms" {% if filters.bedrooms %}class="on"{% endif %}>
+        <option value="">Beds</option>
+        <option value="Studio" {% if filters.bedrooms == 'Studio' %}selected{% endif %}>Studio</option>
+        <option value="1" {% if filters.bedrooms == '1' %}selected{% endif %}>1 bed</option>
+        <option value="2" {% if filters.bedrooms == '2' %}selected{% endif %}>2 beds</option>
+        <option value="3" {% if filters.bedrooms == '3' %}selected{% endif %}>3 beds</option>
+        <option value="4+" {% if filters.bedrooms == '4+' %}selected{% endif %}>4+ beds</option>
+      </select>
+      <select name="max_price" aria-label="Maximum price" {% if filters.max_price %}class="on"{% endif %}>
+        <option value="">Any price</option>
+        {% for value, label in price_steps %}<option value="{{ value }}" {% if filters.max_price == value %}selected{% endif %}>Up to {{ label }}</option>{% endfor %}
+      </select>
+      {% if listing == 'short_stay' %}
+      <select name="guests" aria-label="Guests" {% if filters.guests %}class="on"{% endif %}>
+        <option value="">Guests</option>
+        <option value="1" {% if filters.guests == '1' %}selected{% endif %}>1+ guest</option>
+        <option value="2" {% if filters.guests == '2' %}selected{% endif %}>2+ guests</option>
+        <option value="4" {% if filters.guests == '4' %}selected{% endif %}>4+ guests</option>
+        <option value="6" {% if filters.guests == '6' %}selected{% endif %}>6+ guests</option>
+      </select>
+      {% endif %}
+      {% if amenities %}
+      <select name="amenities" aria-label="Amenity" {% if selected_amenities.0 %}class="on"{% endif %}>
+        <option value="">Any amenity</option>
+        {% for amenity in amenities %}<option value="{{ amenity.name }}" {% if amenity.name in selected_amenities %}selected{% endif %}>{{ amenity.name }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <select name="sort" aria-label="Sort by">
+        <option value="newest">Newest</option>
+        <option value="lowest_price" {% if filters.sort == 'lowest_price' %}selected{% endif %}>Price: low to high</option>
+        <option value="highest_price" {% if filters.sort == 'highest_price' %}selected{% endif %}>Price: high to low</option>
+      </select>
+      {% if querystring %}<a class="x-btn x-btn-line" href="{% url 'home:properties' %}">Clear</a>{% endif %}
+    </div>
+    <button class="x-btn x-btn-navy x-apply" type="submit">Show results</button>
+  </div>
+</form>
+
 <div class="x-ex">
   <section class="x-ex-list" aria-label="Search results">
-    <form class="x-filters" id="ex-form" method="get" action="{% url 'home:properties' %}">
-      <div class="x-modes" role="navigation" aria-label="Listing type">
-        {% for value, label, count, url in mode_tabs %}<a href="{{ url }}" {% if listing == value %}class="on" aria-current="page"{% endif %}>{{ label }}<em>{{ count }}</em></a>{% endfor %}
-      </div>
-      <input type="hidden" name="listing" value="{{ listing }}">
-      <div class="x-row">
-        <input type="search" name="q" value="{% firstof filters.q filters.location %}" placeholder="Area, town or name" aria-label="Search by area, town or name">
-        <button class="x-btn x-btn-navy" type="submit">Search</button>
-        <button class="x-btn x-btn-line x-fbtn" type="button" aria-expanded="false" aria-controls="ex-sheet">Filters</button>
-      </div>
-      <div class="x-sheet" id="ex-sheet">
-        <div class="x-sheet-head"><b>Filters</b><button type="button" class="x-btn x-btn-line x-sheet-close">Close</button></div>
-        <div class="x-row">
-          <select name="property_type" aria-label="Property type" {% if filters.property_type %}class="on"{% endif %}>
-            <option value="">Any type</option>
-            {% for value, label in kinds %}<option value="{{ value }}" {% if filters.property_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-          </select>
-          <select name="bedrooms" aria-label="Bedrooms" {% if filters.bedrooms %}class="on"{% endif %}>
-            <option value="">Beds</option>
-            <option value="Studio" {% if filters.bedrooms == 'Studio' %}selected{% endif %}>Studio</option>
-            <option value="1" {% if filters.bedrooms == '1' %}selected{% endif %}>1 bed</option>
-            <option value="2" {% if filters.bedrooms == '2' %}selected{% endif %}>2 beds</option>
-            <option value="3" {% if filters.bedrooms == '3' %}selected{% endif %}>3 beds</option>
-            <option value="4+" {% if filters.bedrooms == '4+' %}selected{% endif %}>4+ beds</option>
-          </select>
-          <select name="max_price" aria-label="Maximum price" {% if filters.max_price %}class="on"{% endif %}>
-            <option value="">Any price</option>
-            {% for value, label in price_steps %}<option value="{{ value }}" {% if filters.max_price == value %}selected{% endif %}>Up to {{ label }}</option>{% endfor %}
-          </select>
-          {% if listing == 'short_stay' %}
-          <select name="guests" aria-label="Guests" {% if filters.guests %}class="on"{% endif %}>
-            <option value="">Guests</option>
-            <option value="1" {% if filters.guests == '1' %}selected{% endif %}>1+ guest</option>
-            <option value="2" {% if filters.guests == '2' %}selected{% endif %}>2+ guests</option>
-            <option value="4" {% if filters.guests == '4' %}selected{% endif %}>4+ guests</option>
-            <option value="6" {% if filters.guests == '6' %}selected{% endif %}>6+ guests</option>
-          </select>
-          {% endif %}
-          {% if amenities %}
-          <select name="amenities" aria-label="Amenity" {% if selected_amenities.0 %}class="on"{% endif %}>
-            <option value="">Any amenity</option>
-            {% for amenity in amenities %}<option value="{{ amenity.name }}" {% if amenity.name in selected_amenities %}selected{% endif %}>{{ amenity.name }}</option>{% endfor %}
-          </select>
-          {% endif %}
-          <select name="sort" aria-label="Sort by">
-            <option value="newest">Newest</option>
-            <option value="lowest_price" {% if filters.sort == 'lowest_price' %}selected{% endif %}>Price: low to high</option>
-            <option value="highest_price" {% if filters.sort == 'highest_price' %}selected{% endif %}>Price: high to low</option>
-          </select>
-          {% if querystring %}<a class="x-btn x-btn-line" href="{% url 'home:properties' %}">Clear</a>{% endif %}
-        </div>
-        <button class="x-btn x-btn-navy x-apply" type="submit">Show results</button>
-      </div>
-    </form>
-
     <div class="x-bar">
       <div>
         <h1>{% if listing == 'sale' %}Property for sale{% elif listing == 'rent' %}For rent{% elif listing == 'short_stay' %}BnBs &amp; short stays{% else %}All listings{% endif %}</h1>

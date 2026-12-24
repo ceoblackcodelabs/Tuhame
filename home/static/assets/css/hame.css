@@ -109,12 +109,12 @@
 .x-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:8px}
 .x-card-actions .x-btn{padding:0 8px;font-size:.74rem;text-transform:uppercase;white-space:nowrap}
 
-/* search explorer: cards left, map right */
-body.x-explorer{overflow:hidden}
-body.x-explorer .x-footer{display:none}
-.x-ex{display:grid;grid-template-columns:minmax(380px,40%) 1fr;grid-template-rows:minmax(0,1fr);height:calc(100dvh - var(--nav-height));margin-top:var(--nav-height);overflow:hidden;color:var(--x-ink)}
+/* search explorer: a full-width filter header, then cards left / map right below it */
+body.x-explorer{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.x-explorer .footer{display:none}
+.x-filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 20px;margin-top:var(--nav-height);background:var(--x-paper);border-bottom:1px solid var(--x-line);box-shadow:var(--x-shadow);position:relative;z-index:100}
+.x-ex{display:grid;grid-template-columns:minmax(380px,40%) 1fr;grid-template-rows:minmax(0,1fr);flex:1;min-height:0;overflow:hidden;color:var(--x-ink)}
 .x-ex-list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--x-soft);border-right:1px solid var(--x-line)}
-.x-filters{display:grid;gap:8px;padding:12px 20px;background:var(--x-paper);border-bottom:1px solid var(--x-line)}
 .x-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .x-filters input[type=search],.x-filters select{min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid var(--x-line);background:var(--x-paper);color:var(--x-ink);font:500 .88rem var(--font-body);max-width:100%}
 .x-filters input[type=search]{flex:1 1 200px;min-width:0}
@@ -284,6 +284,7 @@ body.x-explorer .x-footer{display:none}
 .x-block{margin-top:36px}
 .x-block>h2{font-family:var(--x-serif);font-size:1.35rem;margin:0 0 14px;color:var(--x-head)}
 .x-prose{line-height:1.8;overflow-wrap:anywhere}
+.x-prose p{margin:0 0 14px}.x-prose p:last-child{margin-bottom:0}
 .x-amen{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;list-style:none;padding:0;margin:0}
 .x-amen li{display:flex;gap:10px;align-items:center;padding:11px 14px;border:1px solid var(--x-line);border-radius:12px;font-size:.88rem}
 .x-amen li::before{content:"✓";color:var(--teal);font-weight:800}

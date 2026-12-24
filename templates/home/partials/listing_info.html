@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize text_filters %}
 <div class="x-facts">
   <div><small>Type</small><b>{{ property.get_property_type_display }}</b></div>
   {% if property.listing_type == 'short_stay' and property.max_guests %}<div><small>Guests</small><b>Up to {{ property.max_guests }}</b></div>{% endif %}
@@ -18,7 +18,7 @@
 </div>
 
 {% if property.description %}
-<section class="x-block"><h2>About this {% if property.listing_type == 'short_stay' %}stay{% else %}property{% endif %}</h2><div class="x-prose">{{ property.description|linebreaks }}</div></section>
+<section class="x-block"><h2>About this {% if property.listing_type == 'short_stay' %}stay{% else %}property{% endif %}</h2><div class="x-prose">{{ property.description|paragraphs }}</div></section>
 {% endif %}
 
 {% with amenities=property.amenities.all %}
