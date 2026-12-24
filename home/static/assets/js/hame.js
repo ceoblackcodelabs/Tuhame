@@ -99,6 +99,8 @@
   // ---- maps ----
   if (!window.L) return;
   const NAIROBI = [-1.2864, 36.8172];
+  const isKenya = p => p.lat > -5 && p.lat < 5.5 && p.lng > 33.5 && p.lng < 42;
+  const KENYA_BOUNDS = L.latLngBounds([-5, 33.5], [5.5, 42]);
   const tiles = map => {
     const key = document.body.dataset.cartoKey;
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + (key ? '?key=' + encodeURIComponent(key) : ''), {
@@ -113,7 +115,7 @@
   // one listing on its own map
   // Open the map on Kenya: one listing with a stray coordinate shouldn't zoom it out to the world.
   const framing = points => {
-    const local = points.filter(p => p.lat > -5 && p.lat < 5.5 && p.lng > 33.5 && p.lng < 42);
+    const local = points.filter(isKenya);
     return L.latLngBounds((local.length ? local : points).map(p => [p.lat, p.lng]));
   };
   $$('[data-pin-map]').forEach(el => {
@@ -128,8 +130,12 @@
   // search explorer
   const explorer = $('#explorer-map');
   if (explorer) {
-    const data = jsonFrom('map-points');
-    const map = L.map(explorer, { zoomControl: false, zoomSnap: .5 }).setView(NAIROBI, 12);
+    // Only plot listings with real Kenya coordinates - a bad geocode (eg. 0,0) must not
+    // put a pin in the ocean or let the map zoom/pan out to show it.
+    const data = jsonFrom('map-points').filter(isKenya);
+    const map = L.map(explorer, {
+      zoomControl: false, zoomSnap: .5, maxBounds: KENYA_BOUNDS.pad(.2), maxBoundsViscosity: 1
+    }).setView(NAIROBI, 7);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     tiles(map);
     const markers = {}, group = L.featureGroup().addTo(map);
