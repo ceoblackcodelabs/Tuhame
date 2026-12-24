@@ -441,6 +441,13 @@ SITE_NAME = config('SITE_NAME', default='2Hame')
 # Tuhame/context_processors.py for how this reaches every template.
 CARTO_API_KEY = config('CARTO_API_KEY', default='')
 
+# ============ REALTYBORIS LISTINGS SYNC ============
+# A read-only feed (see RealtyBoris's erp/partner_api.py) pulled in by
+# `python manage.py sync_realtyboris`. REALTYBORIS_API_KEY is a dedicated,
+# GET-only key - never the CRM's own BLOG_API_KEY.
+REALTYBORIS_API_URL = config('REALTYBORIS_API_URL', default='')
+REALTYBORIS_API_KEY = config('REALTYBORIS_API_KEY', default='')
+
 # ============ M-PESA DARAJA (STK Push) - used for subscription payments ============
 # All read directly by subscriptions/mpesa.py at call time (never cached),
 # so a missing value fails loudly into the payment's own failure path

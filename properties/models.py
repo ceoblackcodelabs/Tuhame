@@ -146,6 +146,11 @@ class Property(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)
 
+    # Sync (see properties/management/commands/sync_realtyboris.py)
+    source = models.CharField(max_length=20, choices=[('local', 'Local'), ('realtyboris', 'RealtyBoris')], default='local', db_index=True)
+    external_ref = models.CharField(max_length=80, blank=True, db_index=True)
+    external_image_url = models.URLField(blank=True)
+
     class Meta:
         ordering = ['-created_at']
         indexes = [
