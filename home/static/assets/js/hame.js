@@ -150,7 +150,16 @@
         setTimeout(() => card.classList.remove('hl'), 2200);
       });
     });
-    const fit = () => { map.invalidateSize(); if (data.length) map.fitBounds(framing(data).pad(.15), { maxZoom: 15 }); };
+    // Unfiltered, land close on a dense, popular area (like realtyboris.com does) so visitors
+    // immediately see lots of legible, separated pins - not zoomed out over the whole city.
+    const WESTLANDS = [-1.2662, 36.8125];
+    const query = new URLSearchParams(location.search);
+    const narrowed = ['q', 'location', 'property_type', 'bedrooms', 'max_price', 'guests', 'amenities', 'listing'].some(k => query.get(k));
+    const fit = () => {
+      map.invalidateSize();
+      if (narrowed && data.length) map.fitBounds(framing(data).pad(.15), { maxZoom: 15 });
+      else map.setView(WESTLANDS, 15);
+    };
     fit();
     addEventListener('load', fit);
     if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(explorer);

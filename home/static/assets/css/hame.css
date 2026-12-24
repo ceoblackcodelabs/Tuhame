@@ -143,6 +143,9 @@ body.x-explorer .x-footer{display:none}
 @media (max-width:560px){.x-scroll .x-grid{grid-template-columns:1fr}}
 .x-ex-map{position:relative;min-height:0;height:100%;overflow:hidden;background:var(--x-line)}
 #explorer-map{position:absolute;inset:0}
+/* Smaller pins here than on a single-listing map - lots of nearby listings need to read clearly side by side. */
+#explorer-map .x-pin{font-size:10px;padding:4px 6px;border-width:1.5px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#explorer-map .x-pin::after{width:6px;height:6px;bottom:-4px;border-width:1.5px}
 .x-mapctrl{position:absolute;z-index:600;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap;padding:7px 8px 7px 16px;border-radius:999px;background:var(--x-paper);box-shadow:var(--x-shadow);font:600 .8rem var(--font-body);color:var(--x-ink)}
 .x-mapctrl label{display:flex;gap:7px;align-items:center;margin:0;cursor:pointer}
 .x-mapctrl .x-btn{min-height:32px;padding:0 12px}
