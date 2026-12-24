@@ -152,11 +152,19 @@
     });
     // Always frame the actual listings (not a hardcoded point) so the map reads as "all of
     // Nairobi's properties at once" by default, the way realtyboris.com's does - not a
-    // close-up of one street that happens to be empty today.
+    // close-up of one street that happens to be empty today. Unfiltered, frame only the
+    // Nairobi-metro cluster (where almost every listing actually is) so the odd stray/bad
+    // geocode out past Nakuru or the coast can't blow the view out to all of East Africa;
+    // an actual search still fits to its real results, wherever those are.
+    const NAIROBI_METRO = L.latLngBounds([-1.5, 36.55], [-1.05, 37.05]);
+    const query = new URLSearchParams(location.search);
+    const narrowed = ['q', 'location', 'property_type', 'bedrooms', 'max_price', 'guests', 'amenities', 'listing'].some(k => query.get(k));
     const fit = () => {
       map.invalidateSize();
-      if (data.length) map.fitBounds(framing(data).pad(.15), { maxZoom: 14 });
-      else map.setView(NAIROBI, 11);
+      if (!data.length) { map.setView(NAIROBI, 11); return; }
+      const metro = data.filter(p => NAIROBI_METRO.contains([p.lat, p.lng]));
+      const toFit = narrowed || !metro.length ? data : metro;
+      map.fitBounds(framing(toFit).pad(.15), { maxZoom: 14 });
     };
     fit();
     addEventListener('load', fit);
